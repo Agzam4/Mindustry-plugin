@@ -8,6 +8,8 @@ import agzam4.database.DBFields.PRIMARY_KEY;
 import agzam4.database.Databases;
 import agzam4.database.Entity;
 import agzam4.database.Table;
+import agzam4.geo.GeoIp;
+import agzam4gen.config.GeoConfig;
 import agzam4proc.lib.PVars;
 import arc.Events;
 import arc.files.Fi;
@@ -118,5 +120,15 @@ public class Bans {
 		e.key = info.id;
 		table.delete(e);
 	}
+	
+	/**
+	 * Manual botlist OR geo criterion (when enabled in the geo config).
+	 * @param ip - player IP
+	 */
+	public static boolean isBot(String ip) {
+		if (bots.has(ip)) return true;
+		return GeoConfig.botCriterionInBotlist && GeoIp.isBot(ip);
+	}
+	
 	
 }

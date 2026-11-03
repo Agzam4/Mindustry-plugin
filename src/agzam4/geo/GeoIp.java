@@ -105,20 +105,30 @@ public final class GeoIp {
 	}
 
 	public static boolean isBot(String ip) {
+		GeoRule rule = matchRule(ip);
+		return rule != null && rule.action == GeoAction.botlist;
+	}
+
+	public static @Nullable GeoRule matchRule(String ip) {
 		GeoInfo info = lookup(ip);
-		if (info == null) return false;
+		if (info == null) return null;
+		return matchRule(info);
+	}
+
+	public static @Nullable GeoRule matchRule(GeoInfo info) {
+		if (info == null) return null;
 
 		Seq<GeoRule> rules = GeoConfig.rules;
-		if (rules == null || rules.isEmpty()) return false;
+		if (rules == null || rules.isEmpty()) return null;
 
 		for (int i = 0; i < rules.size; i++) {
 			GeoRule rule = rules.get(i);
 			if (!rule.enabled) continue;
 			if (rule.matches(info)) {
-				return rule.action == GeoAction.botlist;
+				return rule;
 			}
 		}
-		return false;
+		return null;
 	}
 
 	public static @Nullable GeoInfo lookup(String ip) {

@@ -181,7 +181,7 @@ public class CommandsManager {
 			}
 			
 			if(e.player != null) {
-				if(Bans.bots.has(e.player.ip())) {
+				if(Bans.isBot(e.player.ip())) {
 					// TODO: kick if under player limit
 					// FIXME: voting can allow to enable player
 					// TODO: voting to allow to join
@@ -197,7 +197,7 @@ public class CommandsManager {
 			
     	});
     	Events.on(PlayerLeave.class, e -> {
-			if(Bans.bots.has(e.player.ip())) {
+			if(Bans.isBot(e.player.ip())) {
 				Players.enable(e.player);
 				Players.unmute(e.player);
 			}

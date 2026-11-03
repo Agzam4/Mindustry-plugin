@@ -6,6 +6,8 @@ import agzam4.admins.Admins;
 import agzam4.api.auth.SensitiveData;
 import agzam4.bans.Bans;
 import agzam4.commands.Permissions;
+import agzam4.geo.GeoInfo;
+import agzam4.geo.GeoIp;
 import agzam4.managers.Players;
 import agzam4.managers.Players.PlayerSearchResult;
 import agzam4gen.api.dependencies.*;
@@ -45,7 +47,7 @@ public class ApiInfo {
     		this.uuid = uuid;
     		this.name = name;
     		var info = Vars.netServer.admins.playerInfo.get(uuid);
-    		botlisted = info != null && Bans.bots.has(info.lastIP);
+    		botlisted = info != null && Bans.isBot(info.lastIP);
 		}
     	
     }
@@ -72,6 +74,13 @@ public class ApiInfo {
         // Bans
         public long lastKicked;
         public boolean permaban, dosBlacklist, botlisted;
+        
+        public boolean geoBot;
+        public @Nullable String geoRule;
+        public @Nullable String geoAction;
+        public @Nullable GeoInfo geo;
+        public @Nullable GeoInfo[] ipsGeo;
+        
         public long escalation;
         public int escalationLevel;
 
@@ -115,6 +124,18 @@ public class ApiInfo {
 				trace.uuid = uuid;
 				trace.ip = target.lastIP;
 				trace.ips = target.ips.toArray(String.class);
+				trace.geo = GeoIp.lookup(target.lastIP);
+				trace.ipsGeo = GeoIp.lookupAll(trace.ips);
+				var matched = GeoIp.matchRule(trace.geo);
+				if (matched != null) {
+					trace.geoRule = matched.name != null && !matched.name.isEmpty() ? matched.name : "(unnamed rule)";
+					trace.geoAction = matched.action != null ? matched.action.name() : "botlist";
+					trace.geoBot = matched.action == agzam4.geo.GeoAction.botlist;
+				} else {
+					trace.geoRule = null;
+					trace.geoAction = null;
+					trace.geoBot = false;
+				}
 				if(data != null) trace.permissions = data.permissions();
 			}
 			
