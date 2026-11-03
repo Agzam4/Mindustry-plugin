@@ -54,15 +54,12 @@ public final class GeoIp {
 	private static final AtomicBoolean updating = new AtomicBoolean();
 	private static volatile Seq<UrlSource> sources = new Seq<>();
 	private static volatile Seq<Database> databases = new Seq<>();
-	private static volatile BotCriterion criterion = BotCriterion.empty;
-	private static volatile String criterionKey = "";
 
 	private GeoIp() {}
 
 	public static void init() {
 		try {
 			dir.mkdirs();
-			refreshCriterion(true);
 
 			Seq<UrlSource> parsed = parseSources();
 			ObjectSet<String> expected = new ObjectSet<>();
@@ -107,15 +104,21 @@ public final class GeoIp {
 		sources.clear();
 	}
 
-	public static BotCriterion criterion() {
-		refreshCriterion(false);
-		return criterion;
-	}
-
 	public static boolean isBot(String ip) {
-		BotCriterion criterion = criterion();
-		if (criterion.isEmpty()) return false;
-		return criterion.matches(lookup(ip));
+		GeoInfo info = lookup(ip);
+		if (info == null) return false;
+
+		Seq<GeoRule> rules = GeoConfig.rules;
+		if (rules == null || rules.isEmpty()) return false;
+
+		for (int i = 0; i < rules.size; i++) {
+			GeoRule rule = rules.get(i);
+			if (!rule.enabled) continue;
+			if (rule.matches(info)) {
+				return rule.action == GeoAction.botlist;
+			}
+		}
+		return false;
 	}
 
 	public static @Nullable GeoInfo lookup(String ip) {
@@ -596,16 +599,6 @@ public final class GeoIp {
 
 	private static boolean isManaged(String name) {
 		return name.startsWith("auto-") && name.endsWith(".mmdb");
-	}
-
-	private static void refreshCriterion(boolean force) {
-		String key = String.valueOf(GeoConfig.botCriterion) + "\u0000" + String.valueOf(GeoConfig.botCriterionMode);
-		if (!force && key.equals(criterionKey)) return;
-		synchronized (GeoIp.class) {
-			if (!force && key.equals(criterionKey)) return;
-			criterion = BotCriterion.parse(GeoConfig.botCriterion, GeoConfig.botCriterionMode);
-			criterionKey = key;
-		}
 	}
 
 	private static InetAddress parseAddress(String ip) {
