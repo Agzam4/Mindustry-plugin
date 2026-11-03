@@ -56,9 +56,26 @@ public class JsonBuilderProcessor {
 				String.class
 				).map(c -> TypeName.get(c)));
 		
+		TypeElem base = f.type.noDimension();
+		boolean apiType = base.element() != null && base.hasAnnotation(ApiAnnotations.Type.class);
+		if(apiType) {
+			var nested = builders.get(base);
+			if(nested == null) throw f.error("No JSON builder for nested type: " + base);
+			var nestedBuilder = ClassName.get(nested.packageName, nested.builder.name);
+			if(f.type.dimension() == 0 || f.type.dimension() == 1) {
+				method.addStatement("$L.add($S, $T.json($L))", _json, f.name, nestedBuilder, _parm);
+				return;
+			}
+			throw f.error("Unsupported field dimension: " + f.type.dimension());
+		}
+
 		if(f.type.dimension() == 0) {
 			if(!valueOf.contains(f.type.typeName)) throw f.error("Unsupported field type: " + f.type);
-			method.addStatement("$L.add($S, $T.valueOf($L))", _json, f.name, jval, _parm);
+			if(isBoxed(f.type.typeName)) {
+				method.addStatement("$L.add($S, $L == null ? $T.NULL : $T.valueOf($L))", _json, f.name, _parm, jval, jval, _parm);
+			} else {
+				method.addStatement("$L.add($S, $T.valueOf($L))", _json, f.name, jval, _parm);
+			}
 			return;
 		}
 		// TODO: any n-dimension arrays (primitive + typed)
@@ -73,7 +90,11 @@ public class JsonBuilderProcessor {
 			method.addStatement("var $L = $T.newArray()", _array, jval);
 			
 			method.addCode("for(int $L = 0; $L < $L.length; $L++)\n$>", _i, _i, _parm, _i);
-			method.addStatement("$L.add($L[$L])$<", _array, _parm, _i);
+			if(isBoxed(f.type.noDimension().typeName)) {
+				method.addStatement("$L.add($L[$L] == null ? $T.NULL : $T.valueOf($L[$L]))$<", _array, _parm, _i, jval, jval, _parm, _i);
+			} else {
+				method.addStatement("$L.add($L[$L])$<", _array, _parm, _i);
+			}
 			
 			method.addStatement("$L.add($S, $L)", _json, f.name, _array);
 
@@ -81,6 +102,11 @@ public class JsonBuilderProcessor {
 			return;
 		}
 		throw f.error("Unsupported field dimension: " + f.type.dimension());
+	}
+
+	private static boolean isBoxed(TypeName type) {
+		return type.equals(TypeName.INT.box()) || type.equals(TypeName.LONG.box())
+				|| type.equals(TypeName.FLOAT.box()) || type.equals(TypeName.BOOLEAN.box());
 	}
 	
 	public void write(String writeToPackage, BaseProcessor processor) {

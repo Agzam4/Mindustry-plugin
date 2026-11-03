@@ -33,11 +33,12 @@ public class SchemeStep extends BaseStep {
 			if (!(e instanceof TypeElement type)) continue;
 			scheme.register(TypeElem.of(type));
 		}
+		var builders = new Seq<JsonBuilderProcessor>();
 		scheme.eachinfo(i -> {
-			var b = JsonBuilderProcessor.builder(processor.packageName + ".json", i);
-			b.write("json", processor); 
-//			Log.info("&lg+ @", b.type.name);
+			builders.add(JsonBuilderProcessor.builder(processor.packageName + ".json", i));
 		});
+		builders.each(b -> b.write("json", processor));
+//		builders.each(b -> Log.info("&lg+ @", b.type.name));
 		Log.info("&lg@ json builders generated", scheme.size());
 		return ImmutableSet.of();
 	}

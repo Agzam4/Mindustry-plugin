@@ -98,16 +98,20 @@ public class ConfigStep extends BaseStep {
 				classBuilder.addField(FieldSpec.builder(TypeName.get(field.asType()), name, Modifier.STATIC, Modifier.PUBLIC)
 						.initializer(CodeBlock.of("$T.$L", originalClass, name)).build());
 				
-				classBuilder.addField(FieldSpec.builder($Config, name + "Config", Modifier.STATIC, Modifier.PUBLIC)
-						.initializer(CodeBlock.of("new $T($S, $S, $T.$L, () -> $L, o -> $L($L))", 
-								$Config, 
-								filename + "." + Strings.camelToKebab(name), 
-								fieldDocs.get(name, name + " config"),
-								originalClass, name,
-								name,
-								name,
-								MoreTypeUtils.of(TypeElem.of(field.asType())).valueOf.get("o")
-								)).build());
+				var typeElem = TypeElem.of(field.asType());
+				var utils = MoreTypeUtils.of(typeElem);
+				if (utils != null) {
+					classBuilder.addField(FieldSpec.builder($Config, name + "Config", Modifier.STATIC, Modifier.PUBLIC)
+							.initializer(CodeBlock.of("new $T($S, $S, $T.$L, () -> $L, o -> $L($L))", 
+									$Config, 
+									filename + "." + Strings.camelToKebab(name), 
+									fieldDocs.get(name, name + " config"),
+									originalClass, name,
+									name,
+									name,
+									utils.valueOf.get("o")
+									)).build());
+				}
 				
 				classBuilder.addMethod(buildSetter(originalClass, field));
 			}
@@ -172,13 +176,38 @@ public class ConfigStep extends BaseStep {
 
 		for (var field : fields) {
 			String name = field.getSimpleName().toString();
-			String asMethod = jvalAsMethod(field);
-			String cast = fieldCast(field);
-			method.beginControlFlow("if ($L.has($S))", "data", name);
-			method.addStatement("$L = $L$L.get($S).$L()", name, cast, "data", name, asMethod);
-//			method.addStatement("$T.info(\"@: @\", $S, $L)", ClassName.get(Log.class), name, name);
-			
-			method.endControlFlow();
+			if (isSeq(field)) {
+				TypeMirror generic = getSeqGenericType(field);
+				method.beginControlFlow("if ($L.has($S))", "data", name);
+				method.addStatement("$L.clear()", name);
+				if (isConfigSerializable(generic)) {
+					TypeName elemTypeName = TypeName.get(generic);
+					method.beginControlFlow("for (var $L : $L.get($S).asArray())", "elem", "data", name);
+					method.addStatement("var $L = new $T()", "obj", elemTypeName);
+					method.addStatement("$L.read($L)", "obj", "elem");
+					method.addStatement("$L.add($L)", name, "obj");
+					method.endControlFlow();
+				} else if (isString(generic)) {
+					method.beginControlFlow("for (var $L : $L.get($S).asArray())", "elem", "data", name);
+					method.addStatement("$L.add($L.asString())", name, "elem");
+					method.endControlFlow();
+				} else if (generic != null && (generic.getKind() == TypeKind.INT || generic.toString().equals("java.lang.Integer"))) {
+					method.beginControlFlow("for (var $L : $L.get($S).asArray())", "elem", "data", name);
+					method.addStatement("$L.add($L.asInt())", name, "elem");
+					method.endControlFlow();
+				}
+				method.endControlFlow();
+			} else if (isConfigSerializable(field.asType())) {
+				method.beginControlFlow("if ($L.has($S))", "data", name);
+				method.addStatement("$L.read($L.get($S))", name, "data", name);
+				method.endControlFlow();
+			} else {
+				String asMethod = jvalAsMethod(field);
+				String cast = fieldCast(field);
+				method.beginControlFlow("if ($L.has($S))", "data", name);
+				method.addStatement("$L = $L$L.get($S).$L()", name, cast, "data", name, asMethod);
+				method.endControlFlow();
+			}
 		}
 
 		return method.build();
@@ -190,41 +219,84 @@ public class ConfigStep extends BaseStep {
 				.addModifiers(Modifier.PUBLIC, Modifier.STATIC)
 				.returns(void.class);
 
-		method.addStatement("var $L = $T.newObject()", "obj", $Jval);
-
-		for (var field : fields) {
-			String name = field.getSimpleName().toString();
-			method.addStatement("$L.put($S, $T.valueOf($L))", "obj", name, $Jval, name);
-		}
-
-		method.addStatement("$T[] $L = $L.toString($T.hjson).split($S)", String.class, "lines", "obj", $Jformat, "\n");
 		method.addStatement("$T $L = new $T($S)", $StringBuilder, "sb", $StringBuilder, "{\n");
 
-		method.beginControlFlow("for ($T $L : $L)", String.class, "line", "lines");
-		method.addStatement("$T $L = $L.trim()", String.class, "trimmed", "line");
-
 		for (var field : fields) {
 			String name = field.getSimpleName().toString();
+
 			String doc = fieldDocs.get(name);
 			if (doc != null && !doc.isEmpty()) {
-				String escaped = doc.replace("\\", "\\\\").replace("\"", "\\\"");
-				method.beginControlFlow("if ($L.startsWith($S))", "trimmed", name);
-				method.beginControlFlow("if ($L.startsWith($S))", "line", name+": https://");
-				method.addStatement("$L = $S + $L.substring($L).trim() + \"\\\"\"", "line", name+": \"", "line", name.length()+2);
-				method.endControlFlow();
+				String escaped = doc.replace("\r", " ").replace("\n", " ");
 				method.addStatement("$L.append($S)", "sb", "\t// " + escaped + "\n");
-				method.endControlFlow();
+			}
+
+			if (isSeq(field)) {
+				TypeMirror generic = getSeqGenericType(field);
+				if (isConfigSerializable(generic)) {
+					method.addStatement("var $L = $T.newArray()", name + "Arr", $Jval);
+					method.beginControlFlow("for (var $L : $L)", "item", name);
+					method.addStatement("$L.add($L.write())", name + "Arr", "item");
+					method.endControlFlow();
+					method.addStatement("$L.append($S).append($L.toString($T.hjson)).append($S)",
+							"sb", "\t" + name + ": ", name + "Arr", $Jformat, "\n");
+				} else {
+					method.addStatement("var $L = $T.newArray()", name + "Arr", $Jval);
+					method.beginControlFlow("for (var $L : $L)", "item", name);
+					method.addStatement("$L.add($T.valueOf($L))", name + "Arr", $Jval, "item");
+					method.endControlFlow();
+					method.addStatement("$L.append($S).append($L.toString($T.hjson)).append($S)",
+							"sb", "\t" + name + ": ", name + "Arr", $Jformat, "\n");
+				}
+			} else if (isConfigSerializable(field.asType())) {
+				method.addStatement("$L.append($S).append($L.write().toString($T.hjson)).append($S)",
+						"sb", "\t" + name + ": ", name, $Jformat, "\n");
+			} else if (isString(field.asType())) {
+				method.addStatement("$L.append($S).append($T.valueOf($L).toString($T.plain)).append($S)",
+						"sb", "\t" + name + ": ", $Jval, name, $Jformat, "\n");
+			} else {
+				method.addStatement("$L.append($S).append($T.valueOf($L).toString($T.hjson)).append($S)",
+						"sb", "\t" + name + ": ", $Jval, name, $Jformat, "\n");
 			}
 		}
-
-		method.addStatement("$L.append($S).append($L).append($S)", "sb", "\t", "line", "\n");
-		method.endControlFlow();
 
 		method.addStatement("$L.append($S)", "sb", "}\n");
 		method.addStatement("$L.parent().mkdirs()", "file");
 		method.addStatement("$L.writeString($L.toString(), $L)", "file", "sb", false);
 
 		return method.build();
+	}
+
+	private boolean isSeq(VariableElement field) {
+		TypeMirror type = field.asType();
+		if (type.getKind() != TypeKind.DECLARED) return false;
+		TypeElement typeElement = (TypeElement) ((DeclaredType) type).asElement();
+		return typeElement.getQualifiedName().contentEquals("arc.struct.Seq");
+	}
+
+	private TypeMirror getSeqGenericType(VariableElement field) {
+		DeclaredType declared = (DeclaredType) field.asType();
+		var args = declared.getTypeArguments();
+		if (args.isEmpty()) return null;
+		return args.get(0);
+	}
+
+	private boolean isConfigSerializable(TypeMirror type) {
+		if (type == null || type.getKind() != TypeKind.DECLARED) return false;
+		TypeElement element = (TypeElement) ((DeclaredType) type).asElement();
+		for (TypeMirror iface : element.getInterfaces()) {
+			if (iface.toString().equals("agzam4proc.lib.ConfigSerializable")) return true;
+		}
+		TypeMirror superclass = element.getSuperclass();
+		if (superclass != null && superclass.getKind() == TypeKind.DECLARED) {
+			return isConfigSerializable(superclass);
+		}
+		return false;
+	}
+
+	private boolean isString(TypeMirror type) {
+		if (type == null || type.getKind() != TypeKind.DECLARED) return false;
+		TypeElement typeElement = (TypeElement) ((DeclaredType) type).asElement();
+		return typeElement.getQualifiedName().contentEquals("java.lang.String");
 	}
 
 	private MethodSpec buildSetter(ClassName originalClass, VariableElement field) {
