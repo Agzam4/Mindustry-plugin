@@ -25,6 +25,7 @@ import com.maxmind.db.Reader;
 import agzam4.utils.Log;
 import agzam4gen.config.GeoConfig;
 import agzam4proc.lib.PVars;
+import arc.Events;
 import arc.files.Fi;
 import arc.struct.ObjectSet;
 import arc.struct.Seq;
@@ -36,6 +37,7 @@ import arc.util.Timer;
 import arc.util.io.Streams;
 import arc.util.serialization.Jval;
 import arc.util.serialization.Jval.Jformat;
+import mindustry.game.EventType.DisposeEvent;
 
 /**
  * Downloads, updates and queries local MMDB databases
@@ -90,9 +92,19 @@ public final class GeoIp {
 			if (opened == 0) Log.warn("[geo] No MMDB databases loaded, IP geo lookup is disabled");
 
 			schedule(parsed);
+
+			Events.on(DisposeEvent.class, e -> dispose());
 		} catch (Throwable t) {
 			Log.err("[geo] Initialization failed: @", message(t));
 		}
+	}
+
+	public static void dispose() {
+		for (int i = 0; i < databases.size; i++) {
+			databases.get(i).close();
+		}
+		databases.clear();
+		sources.clear();
 	}
 
 	public static BotCriterion criterion() {
@@ -267,8 +279,9 @@ public final class GeoIp {
 
 	private static boolean open(Database database) {
 		if (!database.file.exists()) return false;
+		Reader reader = null;
 		try {
-			Reader reader = new Reader(database.file.file());
+			reader = new Reader(database.file.file());
 			String type = reader.getMetadata().getDatabaseType();
 			database.lock.writeLock().lock();
 			try {
@@ -280,11 +293,17 @@ public final class GeoIp {
 						previous.close();
 					} catch (IOException ignored) {}
 				}
+				reader = null;
 			} finally {
 				database.lock.writeLock().unlock();
 			}
 			return true;
 		} catch (Exception e) {
+			if (reader != null) {
+				try {
+					reader.close();
+				} catch (IOException ignored) {}
+			}
 			Log.err("[geo] Cannot read database @: @", database.file.name(), message(e));
 			return false;
 		}
@@ -680,6 +699,20 @@ public final class GeoIp {
 
 		Database(Fi file) {
 			this.file = file;
+		}
+
+		void close() {
+			lock.writeLock().lock();
+			try {
+				if (reader != null) {
+					try {
+						reader.close();
+					} catch (IOException ignored) {}
+					reader = null;
+				}
+			} finally {
+				lock.writeLock().unlock();
+			}
 		}
 
 		Map<?, ?> lookup(InetAddress address) {

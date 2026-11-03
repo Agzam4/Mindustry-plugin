@@ -86,13 +86,22 @@ public class Table<T> {
 				            Strings.format("ALTER TABLE tmp RENAME TO @;", name)
 				        );
 				} else {
-					database.executeTransaction(
-							"DROP TABLE IF EXISTS tmp;",
-							createSql,
-							Strings.format("INSERT INTO tmp(@) SELECT @ FROM @;", copyList, copyList, name),
-							Strings.format("DROP TABLE @;", name),
-							Strings.format("ALTER TABLE tmp RENAME TO @;", name)
-					);
+					try {
+						database.executeTransaction(
+								"DROP TABLE IF EXISTS tmp;",
+								createSql,
+								Strings.format("INSERT INTO tmp(@) SELECT @ FROM @;", copyList, copyList, name),
+								Strings.format("DROP TABLE @;", name),
+								Strings.format("ALTER TABLE tmp RENAME TO @;", name)
+						);
+					} catch (Exception e) {
+						Log.err("DROP TABLE IF EXISTS tmp;");
+						Log.err(createSql);
+						Log.err(Strings.format("INSERT INTO tmp(@) SELECT @ FROM @;", copyList, copyList, name));
+						Log.err(Strings.format("DROP TABLE @;", name));
+						Log.err(Strings.format("ALTER TABLE tmp RENAME TO @;", name));
+						throw e;
+					}
 				}
 			}
 		}
