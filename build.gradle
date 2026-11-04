@@ -4,7 +4,7 @@ plugins {
     id 'maven-publish'
 }
 
-version 'v160.3.a'
+version 'v160.5.a'
 
 
 java {
@@ -13,12 +13,13 @@ java {
 }
 
 ext{
-    mindustryVersion = 'v160.3'
+    mindustryVersion = 'v160.5'
     generatedSrc = 'gen'
 }
 
 base.archivesName = "Mindustry-plugin" 
 sourceSets.main.java.srcDirs = ["src", generatedSrc]
+sourceSets.test.java.srcDirs = ["tests"]
 
 repositories{
     mavenCentral()
@@ -51,9 +52,19 @@ dependencies{
     compileOnly "Anuken:Mindustry:$mindustryVersion"
     implementation "org.telegram:telegrambots:6.9.7.1"
     implementation 'org.xerial:sqlite-jdbc:3.49.1.0'
+    implementation 'com.maxmind.db:maxmind-db:3.1.1'
     
     implementation "io.modelcontextprotocol.sdk:mcp-core:2.0.0"
 	implementation "io.modelcontextprotocol.sdk:mcp-json-jackson2:2.0.0"
+
+	testImplementation 'junit:junit:4.13.2'
+	testImplementation "Anuken:Mindustry:$mindustryVersion"
+}
+
+test {
+	testLogging {
+		events "passed", "skipped", "failed", "standardOut", "standardError"
+	}
 }
 
 jar{
@@ -75,7 +86,7 @@ jar{
 
 def generatedSourceDir = file(generatedSrc)
 
-tasks.withType(JavaCompile).configureEach {
+compileJava {
     options.annotationProcessorPath = configurations.annotationProcessor
     options.generatedSourceOutputDirectory = generatedSourceDir
     options.compilerArgs += "-AtypescriptOutDir=${project.rootDir}/web/src/api/gen"
@@ -95,6 +106,19 @@ eclipse {
                 def srcGenFolder = new org.gradle.plugins.ide.eclipse.model.SourceFolder(generatedSrc, null)
                 if (!cp.entries.any { it instanceof org.gradle.plugins.ide.eclipse.model.SourceFolder && it.path == generatedSrc }) {
                     cp.entries.add(srcGenFolder)
+                }
+                def testsFolder = new org.gradle.plugins.ide.eclipse.model.SourceFolder('tests', 'bin/test')
+                if (!cp.entries.any { it instanceof org.gradle.plugins.ide.eclipse.model.SourceFolder && it.path == 'tests' }) {
+                    cp.entries.add(testsFolder)
+                }
+                def junitContainer = new org.gradle.plugins.ide.eclipse.model.Container('org.eclipse.jdt.junit.JUNIT_CONTAINER/4')
+                if (!cp.entries.any { it instanceof org.gradle.plugins.ide.eclipse.model.Container && it.path.contains('JUNIT_CONTAINER') }) {
+                    cp.entries.add(junitContainer)
+                }
+                cp.entries.each { entry ->
+                    if (entry instanceof org.gradle.plugins.ide.eclipse.model.SourceFolder) {
+                        entry.entryAttributes.remove('test')
+                    }
                 }
             }
         }
