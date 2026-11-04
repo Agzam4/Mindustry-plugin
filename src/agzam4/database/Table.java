@@ -10,8 +10,10 @@ import agzam4.database.DBFields.FIELD;
 import agzam4.database.DBFields.PRIMARY_KEY;
 import agzam4.database.SQL.TableColumnInfo;
 import agzam4.utils.Log;
+import agzam4.utils.Seqs;
 import arc.func.Cons;
 import arc.struct.ObjectMap;
+import arc.struct.ObjectSet;
 import arc.struct.Seq;
 import arc.util.Nullable;
 import arc.util.Strings;
@@ -65,7 +67,8 @@ public class Table<T> {
 				 * - ALTER TABLE <TABLENAME> DROP <COLUMNNAME>;
 				 * - ALTER TABLE <TABLENAME> ADD COLUMN <COLUM>;
 				 */
-				Log.info("Changing the table: [blue]@[] -> [blue]@[]", previousInfo, currentInfo);
+				Log.info("Migration of [blue]@[] table", name);
+				printDiff(previousInfo, currentInfo);
 
 				Seq<TableColumnInfo> toCopy = new Seq<>();
 				for (var info : currentInfo) {
@@ -106,9 +109,7 @@ public class Table<T> {
 			}
 		}
 		
-		
 		database.execute(Strings.format("CREATE TABLE IF NOT EXISTS @ (@)", name, currentInfo.toString(",", info -> info.toString())));
-//		Log.info("Table [blue]@[] inited", name);
 		
 	    try {
 	        Lookup lookup = MethodHandles.lookup();
@@ -320,6 +321,48 @@ public class Table<T> {
 		}
 		return null;
 	}
+	
+	
+	public static void printDiff(Seq<TableColumnInfo> previousInfo, Seq<TableColumnInfo> currentInfo) {
+		ObjectMap<String, TableColumnInfo> prevMap = Seqs.toMap(previousInfo, i -> i.name);
+		ObjectSet<String> currNames = ObjectSet.with(currentInfo.map(e -> e.name));
 
+		int prevIdx = 0;
+		int prevSize = previousInfo.size;
+
+		for(var curr : currentInfo) {
+			String currName = curr.name;
+
+			while (prevIdx < prevSize && !currNames.contains(previousInfo.get(prevIdx).name)) {
+				var removed = previousInfo.get(prevIdx);
+				Log.info("[red][-] @", removed.name);
+				prevIdx++;
+			}
+
+			if (!prevMap.containsKey(currName)) {
+				Log.info("[lime][+] @", currName);
+			} else {
+				var prev = prevMap.get(currName);
+				if (!prev.eql(curr)) {
+					Log.info("[yellow] [~] @ [red]@", currName, prev.toString());
+					Log.info("[yellow] [~] @ [lime]@", currName, curr.toString());
+				} else {
+					Log.info("[ ] @", currName);
+				}
+
+				while (prevIdx < prevSize && !previousInfo.get(prevIdx).name.equals(currName)) {
+					prevIdx++;
+				}
+				prevIdx++;
+			}
+		}
+		while (prevIdx < prevSize) {
+			var removed = previousInfo.get(prevIdx);
+			if (!currNames.contains(removed.name)) {
+				Log.info("[red][-] @", removed.name);
+			}
+			prevIdx++;
+		}
+	}
 
 }

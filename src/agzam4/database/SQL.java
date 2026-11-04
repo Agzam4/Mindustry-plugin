@@ -8,9 +8,11 @@ import agzam4.database.DBFields.FIELD;
 import agzam4.database.DBFields.PRIMARY_KEY;
 import agzam4.database.DBFields.UNIQUE;
 import arc.struct.ObjectMap;
+import arc.struct.ObjectSet;
 import arc.struct.Seq;
 import arc.util.Log;
 import arc.util.Nullable;
+import arc.util.Strings;
 
 public class SQL {
 
@@ -43,21 +45,33 @@ public class SQL {
 			this.isUnique = isUnique;
 		}
 		
-		public TableColumnInfo(ResultSet result) throws SQLException {
-			name = result.getString("name");
+		public TableColumnInfo(ResultSet result, ObjectSet<String> uniqueColumns) throws SQLException {
+			name = Strings.kebabToCamel(result.getString("name").replace('_', '-'));
 			type = result.getString("type");
 			isNullable = result.getInt("notnull") == 0;
 			def = result.getString("dflt_value");
+			if(def != null && def.startsWith("'") && def.endsWith("'")) def = def.substring(1, def.length() - 1);
+			
 			isPrimaryKey = result.getInt("pk") == 1;
+			isUnique = uniqueColumns.contains(name) && !isPrimaryKey;
+			  
+//			Log.info("[DEBUG] === @ ===", name);
+//			Log.info("[DEBUG] def: @", def);
+//			Log.info("[DEBUG] notnull: @", result.getInt("notnull"));
 		}
 
+		// TODO: do not use for SQL building
 		@Override
 		public String toString() {
 			StringBuilder sb = new StringBuilder();
 			sb.append(name).append(' ').append(type);
 			if(isPrimaryKey) sb.append(" PRIMARY KEY");
 			if(isUnique) sb.append(" UNIQUE");
-			if(def != null) sb.append(" DEFAULT ").append(def);
+			if(!isNullable) sb.append(" NOT NULL");
+			if(def != null) {
+				if(type.equalsIgnoreCase("TEXT")) sb.append(" DEFAULT \'").append(def).append("\'");
+				else sb.append(" DEFAULT ").append(def);
+			}
 			return sb.toString();
 		}
 		
@@ -99,9 +113,14 @@ public class SQL {
 			@Nullable PRIMARY_KEY primaryKey = f.getAnnotation(PRIMARY_KEY.class);
 			@Nullable DEFAULT def = f.getAnnotation(DEFAULT.class);
 			@Nullable UNIQUE unique = f.getAnnotation(UNIQUE.class);
-			infos.add(new TableColumnInfo(f.getName(), filedType, true, def == null ? null : def.value(), primaryKey != null, unique != null));
+			infos.add(new TableColumnInfo(formatName(f.getName()), filedType, true, def == null ? null : def.value(), primaryKey != null, unique != null));
 		}
 		return infos;
+	}
+	
+	
+	public static String formatName(String name) {
+		return name;// Strings.camelToKebab(name).replace('-', '_');
 	}
 	
 	public static class Entity {

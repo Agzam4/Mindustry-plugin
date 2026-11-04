@@ -13,6 +13,7 @@ import agzam4.utils.Log;
 import arc.files.Fi;
 import arc.func.Cons;
 import arc.func.Func;
+import arc.struct.ObjectSet;
 import arc.struct.Seq;
 import arc.util.Nullable;
 
@@ -166,7 +167,9 @@ public class Database implements AutoCloseable {
 		return query("PRAGMA table_info(" + name + ")", result -> {
 			try {
 				Seq<TableColumnInfo> infos = new Seq<>();
-				while (result.next()) infos.add(new TableColumnInfo(result));
+				ObjectSet<String> uniqueColumns = getUniqueColumns(result, name);
+				
+				while (result.next()) infos.add(new TableColumnInfo(result, uniqueColumns));
 				return infos;
 			} catch (SQLException e) {
 				Log.err(e);
@@ -175,7 +178,19 @@ public class Database implements AutoCloseable {
 		});
 	}
 
-
+	private ObjectSet<String> getUniqueColumns(ResultSet result, String tableName) throws SQLException {
+		ObjectSet<String> uniqueCols = new ObjectSet<>();
+	    var conn = result.getStatement().getConnection();
+	    try (ResultSet rs = conn.getMetaData().getIndexInfo(null, null, tableName, true, false)) {
+	        while (rs.next()) {
+	            String columnName = rs.getString("COLUMN_NAME");
+	            if (columnName != null) {
+	                uniqueCols.add(columnName);
+	            }
+	        }
+	    }
+	    return uniqueCols;
+	}
 	
 	
 }
