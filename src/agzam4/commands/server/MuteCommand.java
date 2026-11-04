@@ -1,23 +1,15 @@
 package agzam4.commands.server;
 
-import java.util.Arrays;
-
-import agzam4.CommandsManager;
 import agzam4.CommandsManager.CommandSender;
 import agzam4.CommandsManager.ReceiverType;
-import agzam4.admins.Admins;
 import agzam4.Game;
 import agzam4.commands.CommandHandler;
 import agzam4.managers.Players;
 import arc.struct.Seq;
-import arc.util.Log;
 import mindustry.Vars;
-import mindustry.gen.Groups;
 
 public class MuteCommand extends CommandHandler<Object> {
 
-	private static final String[] empty = new String[0];
-	
 	{
 		parms = "<add/remove/list/clear> [target]";
 		desc = "Замутить/разметить игрока";
@@ -25,7 +17,7 @@ public class MuteCommand extends CommandHandler<Object> {
 	
 	@Override
 	public void command(String[] args, CommandSender sender, Object receiver, ReceiverType type) {
-		if(require(args.length <= 1, sender, "Мало аргументов")) return;
+		if(require(args.length < 1, sender, "Мало аргументов")) return;
 
 		if(args[0].equalsIgnoreCase("list")) {
 			StringBuilder builder = new StringBuilder();
@@ -51,7 +43,7 @@ public class MuteCommand extends CommandHandler<Object> {
 		if(args[0].equalsIgnoreCase("remove")) act--;
 
 		if(require(act == 0, sender, "Неверный аргумент")) return;
-		if(require(args.length <= 2, sender, "Мало аргументов")) return;
+		if(require(args.length < 2, sender, "Мало аргументов")) return;
 		
 		var player = Game.findPlayer(args[1]);
 

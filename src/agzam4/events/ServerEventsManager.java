@@ -92,6 +92,7 @@ public class ServerEventsManager {
 	private static boolean firstUpdate = false;
 	
 	public static void worldLoadEnd(WorldLoadEndEvent e) {
+		if(MapsManager.current == null) return;
 		EventsBlocks.set();
 
 		activeEvents.each(event -> event.prepare());

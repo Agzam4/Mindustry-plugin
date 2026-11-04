@@ -108,7 +108,6 @@ public class Table<T> {
 				}
 			}
 		}
-		
 		database.execute(Strings.format("CREATE TABLE IF NOT EXISTS @ (@)", name, currentInfo.toString(",", info -> info.toString())));
 		
 	    try {
