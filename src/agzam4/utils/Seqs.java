@@ -1,5 +1,8 @@
 package agzam4.utils;
 
+import agzam4.database.SQL.TableColumnInfo;
+import arc.func.Func;
+import arc.struct.ObjectMap;
 import arc.struct.Seq;
 
 public class Seqs {
@@ -26,5 +29,11 @@ public class Seqs {
     	}
     	return -(low + 1);  // key not found.
     }
+
+	public static <K, V> ObjectMap<K, V> toMap(Seq<V> seq, Func<V, K> key) {
+		ObjectMap<K, V> map = new ObjectMap<K, V>(seq.size);
+		seq.each(e -> map.put(key.get(e), e));
+		return map;
+	}
 	
 }
