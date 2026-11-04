@@ -85,7 +85,7 @@ public final class GeoIp {
 			sources = parsed;
 			databases = loaded;
 
-			Log.info("[geo] @ database file(s), @ loaded", loaded.size, opened);
+			Log.info("@ database file(s), @ loaded", loaded.size, opened);
 			if (opened == 0) Log.warn("[geo] No MMDB databases loaded, IP geo lookup is disabled");
 
 			schedule(parsed);
@@ -177,7 +177,7 @@ public final class GeoIp {
 				triggerUpdate();
 			}
 		}, delay, interval);
-		Log.info("[geo] Update scheduler started: every @ minute(s)", minutes);
+		Log.info("Update scheduler started: every [blue]@ minute(s)[]", minutes);
 	}
 
 	private static void triggerUpdate() {
@@ -277,7 +277,7 @@ public final class GeoIp {
 				if (lastMod != null) state.put("lastModified", lastMod);
 				writeState(stateFile, state);
 
-				Log.info("[geo] Updated @ (@ MB) from @", target.name(), target.length() / (1024 * 1024), url);
+				Log.info("[lime]Updated @ (@ MB) from @", target.name(), target.length() / (1024 * 1024), url);
 			} finally {
 				download.delete();
 				unpacked.delete();

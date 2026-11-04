@@ -57,8 +57,6 @@ public class TelegramBot extends TelegramLongPollingBot {
 	}
 	
 	public static void init() {
-		Log.info("Loading bot...");
-		
 		if(botTokenPath.exists()) {
 			try {
 				String[] data = botTokenPath.readString().split(" ");
@@ -70,7 +68,6 @@ public class TelegramBot extends TelegramLongPollingBot {
 			Log.info("Token not found");
 		}
 		load();
-		Log.info("Bot loaded!");
 	}
 	
 	public static void load() {
@@ -134,6 +131,7 @@ public class TelegramBot extends TelegramLongPollingBot {
 	static BotSession session;
 
 	public static void run(String n, String t) {
+		Log.info("run");
 		username = n;
 		token = t;
 		

@@ -2,18 +2,14 @@ package agzam4.maps;
 
 import java.io.IOException;
 
-import agzam4.CommandsManager.ReceiverType;
 import agzam4.admins.Admins;
 import agzam4.commands.Permissions;
-import agzam4.events.ServerEventsManager;
 import agzam4.maps.FileMapSlot.MapFileTypes;
+import agzam4.utils.Log;
 import arc.files.Fi;
 import arc.struct.ObjectMap;
 import arc.struct.Seq;
-import arc.util.Log;
 import arc.util.Nullable;
-import arc.util.Reflect;
-import arc.util.Strings;
 import arc.util.serialization.Jval;
 import arc.util.serialization.Jval.Jformat;
 import mindustry.Vars;
@@ -107,7 +103,7 @@ public class MapsManager {
 			if(maps.contains(s -> s instanceof FileMapSlot custom && custom.map == m)) return;
 			maps.add(new FileMapSlot(MapFileTypes.custom, maps.size, m));
 		});
-		Log.info("@ maps loaded", maps.size);
+		Log.info("[blue]@[] maps loaded", maps.size);
 	}
 	
 	

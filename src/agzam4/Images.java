@@ -5,12 +5,8 @@ import java.awt.Font;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
-import java.io.IOException;
-
-import javax.imageio.ImageIO;
 
 import arc.func.Boolf;
-import arc.math.geom.Point2;
 import arc.util.Log;
 import mindustry.Vars;
 import mindustry.content.Blocks;
@@ -21,6 +17,7 @@ import mindustry.world.Tile;
 import mindustry.world.blocks.logic.LogicBlock;
 import mindustry.world.blocks.storage.CoreBlock;
 
+@Deprecated
 public class Images {
 	
 	private static int[][] mapColors = null;
@@ -28,31 +25,31 @@ public class Images {
 	public static BufferedImage placeholder = new BufferedImage(10, 10, BufferedImage.TYPE_INT_RGB);
 	
 	public static void init() {
-		try {
-			BufferedImage colors = ImageIO.read(Game.class.getResourceAsStream("/colors.png"));
-			Log.info("file: @", colors);
-			mapColors = new int[Vars.content.blocks().size][];
-			Point2 id = new Point2(0,0);
-	    	Vars.content.blocks().each(b -> {
-	    		int index = id.x++;
-				int size = b.size*3;
-				mapColors[index] = new int[size*size];
-				for (int i = 0; i < size*size; i++) {
-					if(id.y/9 >= colors.getWidth()) continue;
-					if(id.y%9 >= colors.getHeight()) continue;
-					int rgb = colors.getRGB(id.y/9, id.y%9);
-					id.y++;
-					if(i == size*size/2) {
-						java.awt.Color col = new Color(rgb);
-						b.mapColor.set(col.getRed()/255f, col.getGreen()/255f, col.getBlue()/255f);
-						b.hasColor = true;
-					}
-					mapColors[index][i] = rgb;//b.mapColor.rgb888();
-				}
-	    	});
-		} catch (IOException e) {
-			e.printStackTrace();
-		}
+//		try {
+//			BufferedImage colors = ImageIO.read(Game.class.getResourceAsStream("/colors.png"));
+//			Log.info("file: @", colors);
+//			mapColors = new int[Vars.content.blocks().size][];
+//			Point2 id = new Point2(0,0);
+//	    	Vars.content.blocks().each(b -> {
+//	    		int index = id.x++;
+//				int size = b.size*3;
+//				mapColors[index] = new int[size*size];
+//				for (int i = 0; i < size*size; i++) {
+//					if(id.y/9 >= colors.getWidth()) continue;
+//					if(id.y%9 >= colors.getHeight()) continue;
+//					int rgb = colors.getRGB(id.y/9, id.y%9);
+//					id.y++;
+//					if(i == size*size/2) {
+//						java.awt.Color col = new Color(rgb);
+//						b.mapColor.set(col.getRed()/255f, col.getGreen()/255f, col.getBlue()/255f);
+//						b.hasColor = true;
+//					}
+//					mapColors[index][i] = rgb;//b.mapColor.rgb888();
+//				}
+//	    	});
+//		} catch (IOException e) {
+//			e.printStackTrace();
+//		}
 	}
 	
 	public static BufferedImage screenshot(Player player) {

@@ -71,6 +71,9 @@ public class Dev {
 		FileWatcher.watch(f -> {
 			plugin.stop();
 			try {
+				for (int i = 0; i < 10; i++) {
+					System.out.println("\n".repeat(100));
+				}
 				plugin.start();
 			} catch (IOException e) {
 				e.printStackTrace();
