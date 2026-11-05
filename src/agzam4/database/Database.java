@@ -25,12 +25,28 @@ public class Database implements AutoCloseable {
 		Class.forName("org.sqlite.JDBC");
         String url = "jdbc:sqlite:" + path.absolutePath();
         var c = DriverManager.getConnection(url);
+        try (Statement s = c.createStatement()) {
+            s.execute("PRAGMA journal_mode = WAL;");
+            s.execute("PRAGMA busy_timeout = 5000;");
+            s.execute("PRAGMA synchronous = NORMAL;");
+        }
         connection = c;
 	}
 	
 	@Override
-	public void close() throws Exception {
-		connection.close();		
+	public synchronized void close() throws Exception {
+		if (connection != null) {
+			connection.close();
+			connection = null;
+		}
+	}
+	
+	public synchronized boolean isClosed() {
+		try {
+			return connection == null || connection.isClosed();
+		} catch (SQLException e) {
+			return true;
+		}
 	}
 	
 	/**
@@ -45,7 +61,8 @@ public class Database implements AutoCloseable {
 	 * Executes the given SQL statement
 	 * @param SQL statement
 	 */
-	public void execute(String sql) {
+	public synchronized void execute(String sql) {
+		if (connection == null) return;
 		try (Statement s = connection.createStatement()) {
 			s.execute(sql);
 		} catch (SQLException e) {
@@ -62,7 +79,8 @@ public class Database implements AutoCloseable {
 	 * @param SQL statement
 	 * @param args - object to "?" places
 	 */
-	public void update(String sql, Object... args) {
+	public synchronized void update(String sql, Object... args) {
+		if (connection == null) return;
 		try (PreparedStatement s = connection.prepareStatement(sql)) {
 			for (int i = 0; i < args.length; i++) {
 				s.setObject(i+1, args[i]);
@@ -78,13 +96,15 @@ public class Database implements AutoCloseable {
 	 * @param executes
 	 * @return true if all success
 	 */
-	public boolean executeTransaction(String...executes) {
+	public synchronized boolean executeTransaction(String...executes) {
+		if (connection == null) return false;
 		try (Statement s = connection.createStatement()) {
 			connection.setAutoCommit(false);
 //			Log.info("[SQL] == [Transaction] ==========");
 			for (int i = 0; i < executes.length; i++) {
 				if(executes[i] == null) {
 //					Log.info("[SQL] Transaction (SKIPED)");
+					continue;
 				}
 //				Log.info("[SQL] Transaction > @", executes[i]);
 				s.execute(executes[i]);
@@ -93,7 +113,7 @@ public class Database implements AutoCloseable {
 			return true;
 		} catch (SQLException e) {
 			try {
-				connection.rollback();
+				if (!connection.isClosed()) connection.rollback();
 			} catch (SQLException e1) {
 				Log.err(e1);
 			}
@@ -101,8 +121,7 @@ public class Database implements AutoCloseable {
 			return false;
 		} finally {
 			try {
-//				Log.info("[SQL] == [Transaction] ==========");
-				connection.setAutoCommit(true);
+				if (!connection.isClosed()) connection.setAutoCommit(true);
 			} catch (SQLException e) {
 				Log.err(e);
 	        	Log.err("SQL:\n@", Arrays.toString(executes));
@@ -110,48 +129,88 @@ public class Database implements AutoCloseable {
 		}
 	}
 
+	public interface TransactionTask {
+		void run() throws Throwable;
+	}
+
 	/**
-	 * Executes the several SQL statement, and rollback on error
+	 * Executes the given task in a transaction, rolling back on error
+	 * @param task
+	 * @return true if success
+	 */
+	public synchronized boolean executeTransaction(TransactionTask task) {
+		if (connection == null) return false;
+		try {
+			connection.setAutoCommit(false);
+			task.run();
+			connection.commit();
+			return true;
+		} catch (Throwable e) {
+			try {
+				if (!connection.isClosed()) connection.rollback();
+			} catch (SQLException e1) {
+				Log.err(e1);
+			}
+			Log.err(e);
+			return false;
+		} finally {
+			try {
+				if (!connection.isClosed()) connection.setAutoCommit(true);
+			} catch (SQLException e) {
+				Log.err(e);
+			}
+		}
+	}
+
+	/**
+	 * Executes the SQL statement and iterates over results
 	 * @param sql - SQL statement
 	 * @param cons - consumer of results
-	 * @return
 	 */
-	public void queryCons(String sql, Cons<ResultSet> cons) {
-		try (Statement stmt = connection.createStatement()) {
-			ResultSet set = stmt.executeQuery(sql);
+	public synchronized void queryCons(String sql, Cons<ResultSet> cons) {
+		if (connection == null) return;
+		try (Statement stmt = connection.createStatement();
+		     ResultSet set = stmt.executeQuery(sql)) {
 			while (set.next()) cons.get(set);
 		} catch (SQLException e) {
 			Log.err(e);
 		}
 	}
 
-	public @Nullable void queryCons(String sql, Cons<ResultSet> cons, Object... args) {
+	public synchronized @Nullable void queryCons(String sql, Cons<ResultSet> cons, Object... args) {
+		if (connection == null) return;
 		try (PreparedStatement s = connection.prepareStatement(sql)) {
 			for (int i = 0; i < args.length; i++) {
 				s.setObject(i+1, args[i]);
 			}
-			cons.get(s.executeQuery());
+			try (ResultSet rs = s.executeQuery()) {
+				cons.get(rs);
+			}
 		} catch (SQLException e) {
 			Log.err(e);
 		}	
 	}
 
-	public @Nullable <T> T query(String sql, Func<ResultSet, T> func) {
-		T result = null;
-		try (Statement stmt = connection.createStatement()) {
-			result = func.get(stmt.executeQuery(sql));
+	public synchronized @Nullable <T> T query(String sql, Func<ResultSet, T> func) {
+		if (connection == null) return null;
+		try (Statement stmt = connection.createStatement();
+		     ResultSet rs = stmt.executeQuery(sql)) {
+			return func.get(rs);
 		} catch (SQLException e) {
 			Log.err(e);
 		}
-		return result;
+		return null;
 	}
 
-	public @Nullable <T> T query(String sql, Func<ResultSet, T> func, Object... args) {
+	public synchronized @Nullable <T> T query(String sql, Func<ResultSet, T> func, Object... args) {
+		if (connection == null) return null;
 		try (PreparedStatement s = connection.prepareStatement(sql)) {
 			for (int i = 0; i < args.length; i++) {
 				s.setObject(i+1, args[i]);
 			}
-			return func.get(s.executeQuery());
+			try (ResultSet rs = s.executeQuery()) {
+				return func.get(rs);
+			}
 		} catch (SQLException e) {
 			Log.err(e);
 		}	
@@ -163,7 +222,7 @@ public class Database implements AutoCloseable {
 	 * @param name - name of table
 	 * @return map of type by filed name
 	 */
-	public @Nullable Seq<TableColumnInfo> queryTableInfo(String name) {
+	public synchronized @Nullable Seq<TableColumnInfo> queryTableInfo(String name) {
 		return query("PRAGMA table_info(" + name + ")", result -> {
 			try {
 				Seq<TableColumnInfo> infos = new Seq<>();
