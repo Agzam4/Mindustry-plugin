@@ -117,7 +117,7 @@ public class Database implements AutoCloseable {
 			} catch (SQLException e1) {
 				Log.err(e1);
 			}
-			Log.err(e);
+			Log.warn("Transaction failed and rolled back: @", e.getMessage());
 			return false;
 		} finally {
 			try {
@@ -151,7 +151,7 @@ public class Database implements AutoCloseable {
 			} catch (SQLException e1) {
 				Log.err(e1);
 			}
-			Log.err(e);
+			Log.warn("Transaction failed and rolled back: @", e.getMessage());
 			return false;
 		} finally {
 			try {

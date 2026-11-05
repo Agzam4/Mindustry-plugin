@@ -12,6 +12,7 @@ import agzam4proc.apt.api.ApiAnnotations.Post;
 import agzam4proc.apt.api.ApiAnnotations.Router;
 import agzam4proc.apt.api.ApiAnnotations.Type;
 import agzam4proc.apt.api.lib.ApiResponse;
+import arc.Core;
 import arc.util.Nullable;
 import mindustry.Vars;
 import mindustry.net.Administration.PlayerInfo;
@@ -69,7 +70,12 @@ public class ApiAdminds {
 		if(targetInfo == null) throw new ApiResponse("Player not found");
 		var target = Admins.adminData(targetInfo);
 		if(target == null) throw new ApiResponse("Player not helper");
-		return target.add(permission);
+		if (Core.app != null) {
+			Core.app.post(() -> target.add(permission));
+		} else {
+			target.add(permission);
+		}
+		return true;
 	}
 	
 	@Post
@@ -82,7 +88,12 @@ public class ApiAdminds {
 		if(targetInfo == null) throw new ApiResponse("Player not found");
 		var target = Admins.adminData(targetInfo);
 		if(target == null) throw new ApiResponse("Player not helper");
-		return target.remove(permission);
+		if (Core.app != null) {
+			Core.app.post(() -> target.remove(permission));
+		} else {
+			target.remove(permission);
+		}
+		return true;
 	}
 	
 	

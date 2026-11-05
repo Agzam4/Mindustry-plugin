@@ -9,6 +9,7 @@ import agzam4proc.apt.api.ApiAnnotations.Post;
 import agzam4proc.apt.api.ApiAnnotations.Router;
 import agzam4proc.apt.api.ApiAnnotations.Type;
 import agzam4proc.apt.api.lib.ApiResponse;
+import arc.Core;
 import mindustry.Vars;
 import mindustry.net.Administration.PlayerInfo;
 
@@ -82,7 +83,11 @@ public class ApiBans {
     	if(uuid == null) throw ApiResponse.notFound;
     	var info = Vars.netServer.admins.playerInfo.get(uuid);
     	if(info == null) throw ApiResponse.notFound;
-    	Bans.unbanInfo(info);
+    	if (Core.app != null) {
+    		Core.app.post(() -> Bans.unbanInfo(info));
+    	} else {
+    		Bans.unbanInfo(info);
+    	}
 		return true;
     }
     

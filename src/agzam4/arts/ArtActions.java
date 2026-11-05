@@ -5,6 +5,7 @@ import java.util.Arrays;
 import agzam4.api.auth.SensitiveData;
 import agzam4.utils.Log;
 import agzam4gen.config.ArtsConfig;
+import arc.Core;
 import arc.Events;
 import arc.struct.IntSet;
 import arc.struct.ObjectMap;
@@ -58,7 +59,11 @@ public class ArtActions {
 	public static void onRejected(Art art, PlayerInfo moderator) {
 		index(art);
 		notifyAuthor(art);
-		wipeRejectedFromWorld();
+		if (Core.app != null) {
+			Core.app.post(ArtActions::wipeRejectedFromWorld);
+		} else {
+			wipeRejectedFromWorld();
+		}
 	}
 
 	public static void onReopened(Art art, PlayerInfo moderator) {
