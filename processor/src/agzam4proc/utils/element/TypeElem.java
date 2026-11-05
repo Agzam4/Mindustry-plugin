@@ -54,7 +54,17 @@ public class TypeElem extends Elem {
 			typeByte = primitive("byte"), 
 			typeShort = primitive("short"), 
 			typeChar = primitive("char"),
-			typeVoid = primitive("void");
+			typeVoid = primitive("void"),
+			typeString = of(String.class),
+			typeSeq = of(Seq.class),
+			typeBoxedInt = of(Integer.class),
+			typeBoxedLong = of(Long.class),
+			typeBoxedFloat = of(Float.class),
+			typeBoxedDouble = of(Double.class),
+			typeBoxedBoolean = of(Boolean.class),
+			typeBoxedByte = of(Byte.class),
+			typeBoxedShort = of(Short.class),
+			typeBoxedChar = of(Character.class);
 
 	public Typepath typepath;
 	public TypeName typeName;
@@ -96,10 +106,48 @@ public class TypeElem extends Elem {
 				|| this == typeChar
 				|| this == typeVoid;
 	}
+
+	public boolean isString() { return this == typeString; }
+	public boolean isSeq() { return this == typeSeq; }
+	public boolean isInt() { return this == typeInt || this == typeBoxedInt; }
+	public boolean isLong() { return this == typeLong || this == typeBoxedLong; }
+	public boolean isFloat() { return this == typeFloat || this == typeBoxedFloat; }
+	public boolean isDouble() { return this == typeDouble || this == typeBoxedDouble; }
+	public boolean isBoolean() { return this == typeBoolean || this == typeBoxedBoolean; }
+	public boolean isByte() { return this == typeByte || this == typeBoxedByte; }
+	public boolean isShort() { return this == typeShort || this == typeBoxedShort; }
+	public boolean isNumber() { return isInt() || isLong() || isFloat() || isDouble() || isByte() || isShort(); }
+	public boolean isPrimitiveOrBoxed() { return isNumber() || isBoolean() || this == typeChar || this == typeBoxedChar; }
+
+	public boolean isEnum() {
+		if (element() != null && element().getKind() == ElementKind.ENUM) return true;
+		if (superclassPath != null && superclassPath.packageName.equals("java.lang") && superclassPath.simpleName.equals("Enum")) return true;
+		return false;
+	}
+
+	public boolean implementsInterface(TypeElem iface) {
+		if (this == iface) return true;
+		if (element() instanceof TypeElement te) {
+			for (TypeMirror m : te.getInterfaces()) {
+				TypeElem ie = TypeElem.of(m);
+				if (ie == iface || (ie != null && ie.implementsInterface(iface))) return true;
+			}
+			TypeMirror superMirror = te.getSuperclass();
+			if (superMirror != null && superMirror.getKind() != TypeKind.NONE) {
+				TypeElem se = TypeElem.of(superMirror);
+				if (se != null && se.implementsInterface(iface)) return true;
+			}
+		}
+		return false;
+	}
 	
 	public static TypeElem of(TypeElement e) {
 		Typepath path = Typepath.of(e);
-		if (existing.containsKey(path)) return existing.get(path);
+		if (existing.containsKey(path)) {
+			var existingElem = existing.get(path);
+			if (existingElem.element() == null) existingElem.update(e);
+			return existingElem;
+		}
 		TypeElem instance = new TypeElem();
 		existing.put(path, instance);
 		instance.init(e);

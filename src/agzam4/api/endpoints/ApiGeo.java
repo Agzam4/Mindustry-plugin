@@ -75,9 +75,8 @@ public class ApiGeo {
 			if (!val.isArray()) throw new ApiResponse("Expected JSON array", 400);
 			Seq<GeoRule> newRules = new Seq<>();
 			for (var item : val.asArray()) {
-				GeoRule rule = new GeoRule();
-				rule.read(item);
-				newRules.add(rule);
+				GeoRule rule = GeoConfig.readGeoRule(item);
+				if (rule != null) newRules.add(rule);
 			}
 			GeoConfig.rules(newRules);
 			GeoConfig.save();

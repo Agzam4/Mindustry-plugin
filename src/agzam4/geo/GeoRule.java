@@ -2,14 +2,14 @@ package agzam4.geo;
 
 import java.util.Locale;
 
-import agzam4proc.lib.ConfigSerializable;
+import agzam4proc.apt.config.ConfigAnnotations.NotBlank;
+import agzam4proc.apt.config.ConfigAnnotations.OneOf;
 import arc.struct.ObjectSet;
 import arc.struct.Seq;
-import arc.util.serialization.Jval;
 
-public class GeoRule implements ConfigSerializable {
+public class GeoRule {
 
-	public String name = "";
+	public @NotBlank String name = "";
 	public boolean enabled = true;
 	public GeoAction action = GeoAction.botlist;
 
@@ -18,7 +18,7 @@ public class GeoRule implements ConfigSerializable {
 	public Seq<String> asn = new Seq<>();
 
 	/** "any" or "all" matching within this rule */
-	public String match = "any";
+	public @OneOf({"any", "all"}) String match = "any";
 
 	private transient ObjectSet<String> countrySet;
 	private transient Seq<String> orgSubstrings;
@@ -128,82 +128,5 @@ public class GeoRule implements ConfigSerializable {
 		}
 
 		return matchAll ? (countryMatched || !hasCountries) && (asnMatched || !hasAsn) && (orgMatched || !hasOrg) : false;
-	}
-
-	@Override
-	public void read(Jval jval) {
-		if (jval == null || !jval.isObject()) return;
-		name = jval.getString("name", "");
-		enabled = jval.getBool("enabled", true);
-		String actionStr = jval.getString("action", "botlist");
-		try {
-			action = GeoAction.valueOf(actionStr.toLowerCase(Locale.ROOT));
-		} catch (Exception e) {
-			action = GeoAction.botlist;
-		}
-		match = jval.getString("match", "any");
-
-		countries.clear();
-		if (jval.has("countries")) {
-			for (var item : jval.get("countries").asArray()) {
-				countries.add(item.asString());
-			}
-		}
-
-		org.clear();
-		if (jval.has("org")) {
-			for (var item : jval.get("org").asArray()) {
-				org.add(item.asString());
-			}
-		}
-
-		asn.clear();
-		if (jval.has("asn")) {
-			for (var item : jval.get("asn").asArray()) {
-				asn.add(item.isNumber() ? String.valueOf(item.asInt()) : item.asString());
-			}
-		}
-
-		compile();
-	}
-
-	@Override
-	public Jval write() {
-		var j = Jval.newObject();
-		j.put("name", name);
-		j.put("enabled", enabled);
-		j.put("action", action.name());
-		if (!"any".equalsIgnoreCase(match)) {
-			j.put("match", match);
-		}
-
-		if (!countries.isEmpty()) {
-			var arr = Jval.newArray();
-			for (int i = 0; i < countries.size; i++) arr.add(countries.get(i));
-			j.put("countries", arr);
-		}
-
-		if (!org.isEmpty()) {
-			var arr = Jval.newArray();
-			for (int i = 0; i < org.size; i++) arr.add(org.get(i));
-			j.put("org", arr);
-		}
-
-		if (!asn.isEmpty()) {
-			var arr = Jval.newArray();
-			for (int i = 0; i < asn.size; i++) {
-				String s = asn.get(i);
-				if (!s.contains("..")) {
-					try {
-						arr.add(Integer.parseInt(s));
-						continue;
-					} catch (NumberFormatException ignored) {}
-				}
-				arr.add(s);
-			}
-			j.put("asn", arr);
-		}
-
-		return j;
 	}
 }

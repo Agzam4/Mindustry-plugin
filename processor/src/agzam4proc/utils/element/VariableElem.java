@@ -35,4 +35,12 @@ public class VariableElem extends Elem {
 		var b = FieldSpec.builder(type.typeName, name).addModifiers(Modifier.PUBLIC);
 		return b.build();
 	}
+
+	public TypeElem genericType() {
+		if (element() != null && element().asType() instanceof javax.lang.model.type.DeclaredType dt) {
+			var args = dt.getTypeArguments();
+			if (!args.isEmpty()) return TypeElem.of(args.get(0));
+		}
+		return null;
+	}
 }
