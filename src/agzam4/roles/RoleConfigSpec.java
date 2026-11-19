@@ -15,14 +15,18 @@ public class RoleConfigSpec {
 	
 	public static void postLoad() {
 		Rules.users.clear();
-		users.each(u -> Rules.users.put(u.uuid, u));
+		users.each(u -> {
+			if (u.permissions != null) u.permissions.init();
+			Rules.users.put(u.uuid, u);
+		});
 		boolean hasDefault = false;
 		for (int i = 0; i < roles.size; i++) {
-			if(!roles.get(i).name.equals("default")) continue;
+			var r = roles.get(i);
+			if (r.permissions != null) r.permissions.init();
+			if(!r.name.equals("default")) continue;
 			hasDefault = true;
-			break;
 		}
-//		if(!hasDefault) roles.add(null); add default
+		if(!hasDefault) roles.add(RoleRule.def);
 		Rules.roles = roles;
 	}
 	

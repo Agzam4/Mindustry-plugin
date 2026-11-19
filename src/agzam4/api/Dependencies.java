@@ -9,9 +9,10 @@ import java.util.Objects;
 
 import com.sun.net.httpserver.HttpExchange;
 
-import agzam4.admins.AdminData;
 import agzam4.admins.Admins;
 import agzam4.api.auth.AuthDatabase;
+import agzam4.roles.Rules;
+import agzam4.roles.UserRole;
 import agzam4gen.api.dependencies.*;
 import agzam4proc.apt.api.ApiAnnotations.*;
 import agzam4proc.apt.api.lib.ApiResponse;
@@ -214,20 +215,8 @@ public class Dependencies {
 			if(session == null) throw new ApiResponse("Unauthorized").unauthorized();
 			var info = Vars.netServer.admins.playerInfo.get(session.uuid);
 			if(info == null) throw new ApiResponse("Unauthorized").unauthorized();
-			if(!Objects.equals(session.usid, info.adminUsid)) throw new ApiResponse("Unauthorized").unauthorized();
+			if(session.usid == null || session.usid.isEmpty() || !Objects.equals(session.usid, info.adminUsid)) throw new ApiResponse("Unauthorized").unauthorized();
 			return info;
-		}
-		
-		@DependencyImpl
-		public static AdminData dependsAdminData(@SessionId String sessionId, @SessionIp String ip) throws ApiResponse {
-			var session = AuthDatabase.validate(sessionId, ip);
-			if(session == null) throw new ApiResponse("Unauthorized").unauthorized();
-			var info = Vars.netServer.admins.playerInfo.get(session.uuid);
-			if(info == null) throw new ApiResponse("Unauthorized").unauthorized();
-			if(!Objects.equals(session.usid, info.adminUsid)) throw new ApiResponse("Unauthorized").unauthorized();
-			var admin = Admins.adminData(info);
-			if(admin == null) throw ApiResponse.forbidden;
-			return admin;
 		}
 		
 	}

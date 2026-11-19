@@ -6,6 +6,6 @@ public class UserRole {
 	public String usid;
 	public String name;
 	
-	public PermissionsSet permissions;
+	public PermissionsSet permissions = new PermissionsSet();
 	
 }

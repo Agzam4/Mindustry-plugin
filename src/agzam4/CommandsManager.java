@@ -23,6 +23,7 @@ import agzam4.logs.LogEvents.*;
 import agzam4.logs.Logs;
 import agzam4.managers.Players;
 import agzam4.moderation.Kicks;
+import agzam4.roles.Rules;
 import agzam4.server.Server;
 import agzam4.utils.Log;
 import arc.Events;
@@ -93,12 +94,12 @@ public class CommandsManager {
 				
 				String command = ByteBufferIO.readString(buffer);
 				if(command.length() == 0) {
-					var result = playerCommands.map(c -> c.text)
-							.select(c -> anyAcsessCommands.contains(c) || Admins.has(player, command));
+					var result = playerCommands.select(c -> c.check(player)).map(c -> c.text);
 					send.get(id, result);
 					return;
 				}
-				if(!anyAcsessCommands.contains(command) && !Admins.has(player, command)) return;
+				PlayerCommand cmd = playerCommands.find(c -> c.text.equals(command));
+				if(cmd == null || !cmd.check(player)) return;
 
 				var completer = commandCompleters.get(command);
 				if(completer == null) return;
@@ -309,7 +310,15 @@ public class CommandsManager {
 	private static Seq<BaseCommand> serverCommands = new Seq<BaseCommand>();
 	private static Seq<BotCommand> botCommands = new Seq<BotCommand>();
 	private static ObjectMap<String, CommandHandler<? super Player>> commandCompleters = ObjectMap.of();
-	private static ObjectSet<String> anyAcsessCommands = ObjectSet.with();
+	private static ObjectSet<String> anyAcsessCommands = ObjectSet.with("help", "auth", "discord");
+
+	public static void anyAccessCommand(String text) {
+		anyAcsessCommands.add(text);
+	}
+	
+	public static ObjectSet<String> getAnyAcsessCommands() {
+		return anyAcsessCommands;
+	}
 	
 	public static enum ReceiverType {
 		
@@ -538,27 +547,26 @@ public class CommandsManager {
 		}
 		
 		public boolean check(Player player) {
-			if(!admin) return true;
 			if(player.admin()) return true;
-			var data = Admins.adminData(player.getInfo());
-			if(data == null) return false;
-			if(!data.usid.equals(player.usid())) return false;
-			return data.has(text);
+			return Rules.has(player, text);
 		}
 		
 		public CommandRunner<Player> run() {
-			if(!admin) return (args, player) -> {
-				Bots.notify(NotifyTag.playerCommand, "<b><u>" + TelegramBot.strip(player.plainName()) + "</u></b>: <code>" + buildHtml(args) + "</code>");
-				Logs.event(new PlayerCommandLogEvent(player, build(args)));
-				run.accept(args, player);
-			};
 			return (args, player) -> {
-				if(!check(player)) return;
-				Bots.notify(NotifyTag.adminCommand, 
-						player.admin() ? null : Strings.format("#helper <b><u>@</u></b>: <code>@</code>", TelegramBot.strip(player.name), buildHtml(args)),
-						Strings.format("@ <b><u>@</u></b>: <code>@</code>", player.admin() ? "#admin" : "#helper", TelegramBot.strip(player.name), buildHtml(args))
-				);
-				Logs.event(new AdminCommandLogEvent(player, build(args)));
+				if(!check(player)) {
+					player.sendMessage("[scarlet]У вас нет прав на использование этой команды.");
+					return;
+				}
+				if(admin) {
+					Bots.notify(NotifyTag.adminCommand, 
+							player.admin() ? null : Strings.format("#helper <b><u>@</u></b>: <code>@</code>", TelegramBot.strip(player.name), buildHtml(args)),
+							Strings.format("@ <b><u>@</u></b>: <code>@</code>", player.admin() ? "#admin" : "#helper", TelegramBot.strip(player.name), buildHtml(args))
+					);
+					Logs.event(new AdminCommandLogEvent(player, build(args)));
+				} else {
+					Bots.notify(NotifyTag.playerCommand, "<b><u>" + TelegramBot.strip(player.plainName()) + "</u></b>: <code>" + buildHtml(args) + "</code>");
+					Logs.event(new PlayerCommandLogEvent(player, build(args)));
+				}
 				run.accept(args, player);
 			};
 		}

@@ -2,6 +2,9 @@ package agzam4.bot;
 
 import java.awt.image.BufferedImage;
 import java.io.IOException;
+
+import agzam4.roles.PermissionTestResult;
+import agzam4.roles.PermissionsSet;
 import arc.struct.LongMap;
 import arc.struct.ObjectMap;
 import arc.struct.ObjectSet;
@@ -95,7 +98,7 @@ public class TSender {
 	}
 	
 	public boolean hasPermission(String permission) {
-		return permissions.contains(permission) || permissions.contains("all");
+		return permissions.contains("all") || new PermissionsSet(permissions).has(permission) == PermissionTestResult.allow;
 	}
 	
 	public boolean hasOnlyChatPermission(String permission) {

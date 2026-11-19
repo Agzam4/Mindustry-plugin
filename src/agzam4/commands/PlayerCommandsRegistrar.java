@@ -26,8 +26,12 @@ public class PlayerCommandsRegistrar {
 			for (int i = 0; i < pCmds.size; i++) {
 				if (pCmds.get(i).check(player)) count++;
 			}
-			int pages = Mathf.ceil((float) count / commandsPerPage);
+			int pages = Math.max(1, Mathf.ceil((float) count / commandsPerPage));
 			int page = (args.length > 0 ? Strings.parseInt(args[0]) : 1) - 1;
+			if (count == 0) {
+				player.sendMessage("[lightgray]Нет доступных команд.");
+				return;
+			}
 			if (CommandsManager.require(page >= pages || page < 0, player, "[red]\"страница\" должна быть числом между[orange] 1[] и[orange] " + pages + "[red]")) return;
 			StringBuilder result = new StringBuilder();
 			result.append(Strings.format("[orange]-- Страница команд[lightgray] @[gray]/[lightgray]@[orange] --\n\n", (page + 1), pages));

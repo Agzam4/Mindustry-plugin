@@ -75,7 +75,7 @@ public class AgzamPlugin extends Plugin {
     		} catch (Throwable e) {
     			Log.err(e);
     		}
-    		Log.info("[magenta][INIT] Admins & players...");
+    		Log.info("[magenta][INIT] Admins...");
     		Admins.init();
     		PlayersData.init();
     		AchievementsManager.init();

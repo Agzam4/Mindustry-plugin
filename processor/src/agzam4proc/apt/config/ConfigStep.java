@@ -43,7 +43,11 @@ import arc.util.serialization.Jval;
 import arc.util.serialization.Jval.Jformat;
 
 public class ConfigStep extends BaseStep {
-
+	
+	private static final String CUSTOM_INIT_METHOD = "init";
+	private static final String CUSTOM_PRE_WRITE_METHOD = "preWrite";
+	private static final String CONFIG_POST_LOAD_METHOD = "postLoad";
+	
 	private static final ClassName $Fi = ClassName.get(Fi.class);
 	private static final ClassName $PVars = ClassName.get(PVars.class);
 	private static final ClassName $Jval = ClassName.get(Jval.class);
@@ -377,6 +381,10 @@ public class ConfigStep extends BaseStep {
 		if (hasCompile) {
 			method.addStatement("obj.compile()");
 		}
+		boolean hasInit = type.methods.contains(m -> m.name.equals(CUSTOM_INIT_METHOD) && m.parms.isEmpty());
+		if (hasInit) {
+			method.addStatement("obj.$L()", CUSTOM_INIT_METHOD);
+		}
 		method.addStatement("return obj");
 		return method.build();
 	}
@@ -389,6 +397,12 @@ public class ConfigStep extends BaseStep {
 				.addParameter(type.typeName, "obj");
 
 		method.addStatement("if (obj == null) return $T.NULL", $Jval);
+
+		boolean hasPreWrite = type.methods.contains(m -> m.name.equals(CUSTOM_PRE_WRITE_METHOD) && m.parms.isEmpty());
+		if(hasPreWrite) {
+			method.addStatement("obj.$L()", CUSTOM_PRE_WRITE_METHOD);
+		}
+		
 		method.addStatement("var jval = $T.newObject()", $Jval);
 
 		for (var f : getSerializableFields(type)) {

@@ -1,7 +1,7 @@
 package agzam4.api.endpoints;
 
 import agzam4.Game;
-import agzam4.admins.AdminData;
+import agzam4.roles.Rules;
 import agzam4.admins.Admins;
 import agzam4.api.auth.SensitiveData;
 import agzam4.bans.Bans;
@@ -112,13 +112,12 @@ public class ApiInfo {
 		if(target == null) return null;
 		if(uuid == null) return null;
 		PlayerTrace trace = new PlayerTrace();
-		AdminData data = Admins.adminData(target);
+		var user = Rules.user(uuid);
 		
-
 		trace.name = target.lastName;
 		trace.admin = target.admin;
-		trace.helper = data != null;
-		
+		trace.helper = user != null;
+
 		if((!trace.admin && !trace.helper) || allowTraceAdmins) {
 			if(allowSensitiveData) {
 				trace.uuid = uuid;
@@ -136,7 +135,7 @@ public class ApiInfo {
 					trace.geoAction = null;
 					trace.geoBot = false;
 				}
-				if(data != null) trace.permissions = data.permissions();
+				trace.permissions = (user != null && user.permissions != null) ? user.permissions.toArray() : new String[0];
 			}
 			
 			trace.timesJoined = target.timesJoined;
