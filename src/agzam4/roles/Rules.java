@@ -1,5 +1,6 @@
 package agzam4.roles;
 
+import agzam4gen.config.RolesConfig;
 import arc.struct.ObjectMap;
 import arc.struct.Seq;
 
@@ -16,8 +17,11 @@ public class Rules {
 	}
 
 	private static boolean defaulUser(String permission) {
-		return false;
+		return RoleRule.def.permissions.has(permission);
 	}
 	
+	public void save() {
+		RolesConfig.save();
+	}
 	
 }
