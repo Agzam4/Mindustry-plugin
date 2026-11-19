@@ -13,7 +13,7 @@ java {
 }
 
 ext{
-    mindustryVersion = 'v160.5'
+    mindustryVersion = 'v160.8'
     generatedSrc = 'gen'
 }
 
