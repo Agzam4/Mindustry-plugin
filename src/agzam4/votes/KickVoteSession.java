@@ -13,7 +13,6 @@ import mindustry.core.NetServer;
 import mindustry.gen.Call;
 import mindustry.gen.Groups;
 import mindustry.gen.Player;
-import mindustry.net.Administration.Config;
 
 public class KickVoteSession extends VoteSession {
 	

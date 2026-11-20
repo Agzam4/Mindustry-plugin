@@ -4,7 +4,9 @@ import agzam4.CommandsManager.ReceiverType;
 import agzam4.CommandsManager.CommandSender;
 import agzam4.admins.Admins;
 import agzam4.commands.CommandHandler;
+import agzam4.commands.Permissions;
 import agzam4.managers.Players;
+import agzam4.roles.Rules;
 import agzam4.votes.SkipmapVoteSession;
 import agzam4gen.config.MapsConfig;
 import arc.struct.Seq;
@@ -21,7 +23,7 @@ public class SmvoteCommand extends CommandHandler<Object> {
 	@Override
 	public void command(String[] arg, CommandSender sender, Object reciver, ReceiverType type) {
 		String voteSign = arg[0].toLowerCase();
-		if(Admins.has(reciver, "smvote") && voteSign.equals("c")) {
+		if(Admins.has(reciver, Permissions.forceSkipmap) && voteSign.equals("c")) {
 			SkipmapVoteSession.current.cancel();
 			return;
 		}
@@ -34,7 +36,7 @@ public class SmvoteCommand extends CommandHandler<Object> {
 		if(require(player.team() == Team.derelict, sender, "[red]Вы не можете использовать эту команду")) return;
 		if(require(SkipmapVoteSession.current == null, sender, "[red]Нет открытого голосования")) return;
 
-        boolean permission = sender.hasPermissions("skipmap");
+        boolean permission = sender.hasPermissions(Permissions.forceSkipmap);
         if(require(!permission && Players.mapPlaytime(player) < MapsConfig.skipmapRequiredMapPlaytime, sender,"[red]Вам запрещено голосовать")) return;
         if(require(!permission && Players.gamePlaytime(player) < MapsConfig.skipmapRequiredTotalPlaytime, sender,"[red]Вам запрещено голосовать")) return;
         
@@ -51,7 +53,7 @@ public class SmvoteCommand extends CommandHandler<Object> {
 	public Seq<?> complete(String[] args, Object receiver, ReceiverType type) {
 		if(args.length == 0) {
 			Seq<String> list = Seq.with("y", "n");
-			if(Admins.has(receiver, "smvote")) list.add("c");
+			if(Admins.has(receiver, Permissions.forceSkipmap)) list.add("c");
 			return list;
 		}
 		return super.complete(args, receiver, type);

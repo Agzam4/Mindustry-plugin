@@ -4,6 +4,8 @@ import arc.util.Strings;
 
 public enum Permissions {
 
+	forceVotekick, forceSkipmap, adminChat,
+	
 	logs,
 	sensitiveData,
 	traceAdmins,

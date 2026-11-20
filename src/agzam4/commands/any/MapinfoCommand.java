@@ -7,6 +7,8 @@ import agzam4.CommandsManager.ReceiverType;
 import agzam4.CommandsManager.CommandSender;
 import agzam4.admins.Admins;
 import agzam4.commands.CommandHandler;
+import agzam4.commands.Permissions;
+import agzam4.roles.Rules;
 import agzam4.utils.Log;
 import arc.graphics.Color;
 import mindustry.Vars;
@@ -72,7 +74,7 @@ public class MapinfoCommand extends CommandHandler<Object> {
 		worldInfo.append("Информация о карте:\n");
 		worldInfo.append("[gold]Название: [lightgray]" + Vars.state.map.name() + "\n");
 		worldInfo.append("[gold]Автор: [lightgray]" + Vars.state.map.author() + "\n");
-		if(receiver instanceof Player player && Admins.has(player, "mapinfo")) worldInfo.append("[gold]Файл: [lightgray]" + Vars.state.map.file.name() + "\n");
+		if(receiver instanceof Player player && Rules.has(player, Permissions.manageMaps)) worldInfo.append("[gold]Файл: [lightgray]" + Vars.state.map.file.name() + "\n");
 		worldInfo.append("[gold]Рекорд: [lightgray]" + Vars.state.map.getHighScore() + "\n");
 		worldInfo.append("[white]Ресурсы:\n");
 		for (int i = 0; i < counter.length; i++) {

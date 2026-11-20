@@ -4,6 +4,7 @@ import agzam4.CommandsManager.ReceiverType;
 import agzam4.CommandsManager.CommandSender;
 import agzam4.bot.TUser.MessageData;
 import agzam4.commands.CommandHandler;
+import agzam4.commands.Permissions;
 import agzam4.managers.Players;
 import agzam4.moderation.Kicks;
 import agzam4.server.Server;
@@ -11,7 +12,6 @@ import agzam4.votes.KickVoteSession;
 import agzam4gen.config.ModerationConfig;
 import arc.util.Strings;
 import mindustry.gen.Call;
-import mindustry.gen.Groups;
 import mindustry.gen.Player;
 
 public class VoteCommand extends CommandHandler<Object> {
@@ -24,7 +24,7 @@ public class VoteCommand extends CommandHandler<Object> {
 	@Override
 	public void command(String[] args, CommandSender sender, Object receiver, ReceiverType type) {
 		if(require(KickVoteSession.current == null, sender, "[red]Ни за кого не голосуют")) return;
-        boolean permission = sender.hasPermissions("votekick");
+        boolean permission = sender.hasPermissions(Permissions.forceVotekick);
         
 		if(permission && args[0].equalsIgnoreCase("c")){
 			String name = 

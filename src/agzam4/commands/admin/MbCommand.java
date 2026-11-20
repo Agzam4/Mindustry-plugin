@@ -8,6 +8,7 @@ import agzam4.bans.Bans;
 import agzam4.commands.CommandHandler;
 import agzam4.commands.Permissions;
 import agzam4.net.NetMenu;
+import agzam4.roles.Rules;
 import agzam4.utils.Log;
 import mindustry.gen.Groups;
 import mindustry.gen.Iconc;
@@ -35,8 +36,8 @@ public class MbCommand extends CommandHandler<Player> {
 			Player player = Groups.player.index(i);
 			if(player == admin) continue;
 			if(player.admin) continue;
-			if(Admins.has(player, "votekick")) continue;
-			if(Admins.has(player, Permissions.whitelist)) continue;
+			if(Rules.has(player, Permissions.forceVotekick)) continue;
+			if(Rules.has(player, Permissions.whitelist)) continue;
 
 			players.button(player.coloredName(), () -> {
 				try {

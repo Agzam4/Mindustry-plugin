@@ -39,7 +39,12 @@ public class Rules {
 	
 	public static boolean has(String permission, String uuid, String usid) {
 		var user = users.get(uuid);
-		if(user == null) return defaulUser(permission);
+		if(user == null) {
+			var res = RoleRule.def.permissions.has(permission);
+			if(res == PermissionTestResult.allow) return true;
+			if(res == PermissionTestResult.deny) return false;
+			return defaulUser(permission);
+		}
 		if(user.usid != null && !user.usid.equals(usid)) return defaulUser(permission);
 		var res = user.permissions.has(permission);
 		if(res == PermissionTestResult.allow) return true;

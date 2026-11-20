@@ -310,7 +310,7 @@ public class CommandsManager {
 	private static Seq<BaseCommand> serverCommands = new Seq<BaseCommand>();
 	private static Seq<BotCommand> botCommands = new Seq<BotCommand>();
 	private static ObjectMap<String, CommandHandler<? super Player>> commandCompleters = ObjectMap.of();
-	private static ObjectSet<String> anyAcsessCommands = ObjectSet.with("help", "auth", "discord");
+	private static ObjectSet<String> anyAcsessCommands = ObjectSet.with("help");
 
 	public static void anyAccessCommand(String text) {
 		anyAcsessCommands.add(text);
@@ -386,10 +386,12 @@ public class CommandsManager {
 	};
 	
 	public static void playerCommand(String text, String parms, String desc, CommandRunner<Player> run) {
+		anyAcsessCommands.add(text);
 		playerCommands.add(new PlayerCommand(text, parms, desc, run));
 	}
 
 	public static void playerCommand(String text, String desc, CommandRunner<Player> run) {
+		anyAcsessCommands.add(text);
 		playerCommands.add(new PlayerCommand(text, "", desc, run));
 	}
 
