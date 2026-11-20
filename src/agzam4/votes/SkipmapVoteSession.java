@@ -3,7 +3,7 @@ package agzam4.votes;
 import agzam4.Game;
 import agzam4.commands.Permissions;
 import agzam4.managers.Players;
-import agzam4.roles.Rules;
+import agzam4.roles.Roles;
 import agzam4gen.config.MapsConfig;
 import arc.Events;
 import arc.math.Mathf;
@@ -49,7 +49,7 @@ public class SkipmapVoteSession extends VoteSession {
 	@Override
 	public int playerScale(Player player) {
 		int minutes = Players.mapPlaytime(player);
-		boolean permission = Rules.has(player, Permissions.forceSkipmap);
+		boolean permission = Roles.has(player, Permissions.forceSkipmap);
 		if(!permission && Players.mapPlaytime(player) < MapsConfig.skipmapRequiredMapPlaytime) return 0;
 		if(!permission && Players.gamePlaytime(player) < MapsConfig.skipmapRequiredTotalPlaytime) return 0;
 		if(minutes == 0) return 0;

@@ -53,8 +53,8 @@ public class PermissionsSet {
 	public PermissionTestResult has(String permission, ObjectSet<String> visited) {
 		if(deny.contains(permission)) return PermissionTestResult.deny;
 		if(allow.contains(permission)) return PermissionTestResult.allow;
-		for (int i = 0; i < Rules.roles.size; i++) {
-			var role = Rules.roles.get(i);
+		for (int i = 0; i < Roles.roles.size; i++) {
+			var role = Roles.roles.get(i);
 			if(!role.name.equals("default") && !roles.contains(role.name)) continue;
 			if(role.permissions == null) continue;
 			if(visited != null && visited.contains(role.name)) continue;

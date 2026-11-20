@@ -11,7 +11,7 @@ import com.sun.net.httpserver.HttpExchange;
 
 import agzam4.admins.Admins;
 import agzam4.api.auth.AuthDatabase;
-import agzam4.roles.Rules;
+import agzam4.roles.Roles;
 import agzam4.roles.UserRole;
 import agzam4gen.api.dependencies.*;
 import agzam4proc.apt.api.ApiAnnotations.*;

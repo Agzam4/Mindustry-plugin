@@ -14,10 +14,10 @@ public class RoleConfigSpec {
 
 	
 	public static void postLoad() {
-		Rules.users.clear();
+		Roles.users.clear();
 		users.each(u -> {
 			if (u.permissions != null) u.permissions.init();
-			Rules.users.put(u.uuid, u);
+			Roles.users.put(u.uuid, u);
 		});
 		boolean hasDefault = false;
 		for (int i = 0; i < roles.size; i++) {
@@ -27,7 +27,7 @@ public class RoleConfigSpec {
 			hasDefault = true;
 		}
 		if(!hasDefault) roles.add(RoleRule.def);
-		Rules.roles = roles;
+		Roles.roles = roles;
 	}
 	
 }

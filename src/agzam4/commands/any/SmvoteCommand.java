@@ -6,7 +6,7 @@ import agzam4.admins.Admins;
 import agzam4.commands.CommandHandler;
 import agzam4.commands.Permissions;
 import agzam4.managers.Players;
-import agzam4.roles.Rules;
+import agzam4.roles.Roles;
 import agzam4.votes.SkipmapVoteSession;
 import agzam4gen.config.MapsConfig;
 import arc.struct.Seq;

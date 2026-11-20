@@ -10,7 +10,7 @@ import agzam4.api.auth.SensitiveData.SensitiveType;
 import agzam4.commands.Permissions;
 import agzam4.roles.PermissionsSet;
 import agzam4.roles.RoleRule;
-import agzam4.roles.Rules;
+import agzam4.roles.Roles;
 import agzam4gen.api.dependencies.Auth;
 import agzam4gen.api.dependencies.BodyParm;
 import agzam4gen.config.RolesConfig;
@@ -48,7 +48,7 @@ public class ApiAdminds {
 		if(!Admins.has(info, "helper")) throw ApiResponse.forbidden;
 		
 		var res = new RolesAndPermissions();
-		var rList = Rules.roles;
+		var rList = Roles.roles;
 		res.roles = new RoleInfo[rList.size];
 		for (int i = 0; i < rList.size; i++) {
 			RoleRule r = rList.get(i);
@@ -107,13 +107,13 @@ public class ApiAdminds {
 				newRoles.add(RoleRule.def);
 			}
 			RolesConfig.roles = newRoles;
-			Rules.roles = newRoles;
-			Rules.save();
+			Roles.roles = newRoles;
+			Roles.save();
 		} catch (Exception e) {
 			throw new ApiResponse("Invalid roles json: " + e.getMessage());
 		}
 
-		var rList = Rules.roles;
+		var rList = Roles.roles;
 		RoleInfo[] out = new RoleInfo[rList.size];
 		for (int i = 0; i < rList.size; i++) {
 			RoleRule r = rList.get(i);
@@ -144,7 +144,7 @@ public class ApiAdminds {
 		if(!Admins.has(info, "helper")) throw ApiResponse.forbidden;
 		boolean allowSensitiveData = Admins.has(info, Permissions.sensitiveData);
 		
-		var all = Rules.users;
+		var all = Roles.users;
 		var keys = all.keys().toSeq();
 		HelperTrace[] helpers = new HelperTrace[keys.size];
 		for (int i = 0; i < helpers.length; i++) {
@@ -174,18 +174,18 @@ public class ApiAdminds {
 
 		String uuid = SensitiveData.resolve(id);
 		if(uuid == null) throw new ApiResponse("Player not found");
-		var user = Rules.user(uuid);
+		var user = Roles.user(uuid);
 		if(user == null) throw new ApiResponse("Player not helper");
 		if (Core.app != null) {
 			Core.app.post(() -> {
 				user.permissions.add(permission);
 				user.permissions.preWrite();
-				Rules.save();
+				Roles.save();
 			});
 		} else {
 			user.permissions.add(permission);
 			user.permissions.preWrite();
-			Rules.save();
+			Roles.save();
 		}
 		return true;
 	}
@@ -196,18 +196,18 @@ public class ApiAdminds {
 		
 		String uuid = SensitiveData.resolve(id);
 		if(uuid == null) throw new ApiResponse("Player not found");
-		var user = Rules.user(uuid);
+		var user = Roles.user(uuid);
 		if(user == null) throw new ApiResponse("Player not helper");
 		if (Core.app != null) {
 			Core.app.post(() -> {
 				user.permissions.remove(permission);
 				user.permissions.preWrite();
-				Rules.save();
+				Roles.save();
 			});
 		} else {
 			user.permissions.remove(permission);
 			user.permissions.preWrite();
-			Rules.save();
+			Roles.save();
 		}
 		return true;
 	}

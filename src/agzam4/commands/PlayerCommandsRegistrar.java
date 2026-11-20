@@ -7,7 +7,7 @@ import agzam4.commands.any.*;
 import agzam4.commands.players.AuthCommand;
 import agzam4.commands.players.DiscordCommand;
 import agzam4.commands.players.VotekickCommand;
-import agzam4.roles.Rules;
+import agzam4.roles.Roles;
 import arc.graphics.Color;
 import arc.math.Mathf;
 import arc.struct.Seq;
@@ -58,7 +58,7 @@ public class PlayerCommandsRegistrar {
 
 		CommandsManager.playerCommand("a", "<сообщение...>", "Сообщение администраторам", (args, player) -> {
 			String raw = "[#" + Color.scarlet.toString() + "]" + Iconc.admin + " " + player.coloredName() + ":[red] " + args[0];
-			Groups.player.each(p -> Rules.has(p, Permissions.adminChat), a -> a.sendMessage(raw, player, args[0]));
+			Groups.player.each(p -> Roles.has(p, Permissions.adminChat), a -> a.sendMessage(raw, player, args[0]));
 		});
 
 		CommandsManager.playerCommand("pluginfo", "info about pluging", (arg, player) -> {

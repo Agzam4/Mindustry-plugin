@@ -12,7 +12,7 @@ import agzam4.logs.LogEvents.VotekickLogEvent;
 import agzam4.logs.Logs;
 import agzam4.managers.Players;
 import agzam4.moderation.Kicks;
-import agzam4.roles.Rules;
+import agzam4.roles.Roles;
 import agzam4.utils.Log;
 import agzam4.votes.Cooldowns;
 import agzam4.votes.KickVoteSession;
@@ -41,7 +41,7 @@ public class VotekickCommand extends CommandHandler<Player> {
 			if(require(Players.disabled(player), sender, "[red]Вам запрещено голосовать")) return;
             if(require(!Config.enableVotekick.bool(), sender, "[red]Голосование на этом сервере отключено")) return;
             if(require(player.isLocal(), sender, "[red]Просто кикни их сам, если ты хост")) return;
-            boolean permission = Rules.has(player, Permissions.forceVotekick);
+            boolean permission = Roles.has(player, Permissions.forceVotekick);
             if(require(KickVoteSession.current != null && !(permission && !player.admin), sender, "[red]Голосование уже идет")) return;
             if(require(!permission && Players.mapPlaytime(player) < ModerationConfig.votekickRequiredMapPlaytime, sender,"[red]Вам запрещено голосовать")) return;
             if(require(!permission && Players.gamePlaytime(player) < ModerationConfig.votekickRequiredTotalPlaytime, sender,"[red]Вам запрещено голосовать")) return;
@@ -77,9 +77,9 @@ public class VotekickCommand extends CommandHandler<Player> {
                         sender.sendMessage("[red]Ты не можешь голосовать за то, чтобы кикнуть себя");
                     }else if(found.admin){
                         sender.sendMessage("[red]Хо-хо-хо, ты действительно ожидал, что сможешь выгнать администратора?");
-                    }else if(Rules.has(found, Permissions.forceVotekick)){
+                    }else if(Roles.has(found, Permissions.forceVotekick)){
                         sender.sendMessage("[red]Этот игрок защищен пластаном");
-                    }else if(Rules.has(found, Permissions.whitelist)){
+                    }else if(Roles.has(found, Permissions.whitelist)){
                         sender.sendMessage("[red]Этот игрок защищен метастеклом");
                     }else if(found.isLocal()){
                         sender.sendMessage("[red]Локальные игроки не могут быть выгнаны");

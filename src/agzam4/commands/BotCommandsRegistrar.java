@@ -11,7 +11,7 @@ import agzam4.database.Databases;
 import agzam4.database.Databases.PlayerEntity;
 import agzam4.managers.Players;
 import agzam4.moderation.Kicks;
-import agzam4.roles.Rules;
+import agzam4.roles.Roles;
 import agzam4.utils.Log;
 import arc.util.Nullable;
 import arc.util.Strings;
@@ -159,8 +159,8 @@ public class BotCommandsRegistrar {
 					if (found == null) found = Groups.player.find(p -> Strings.stripColors(Strings.stripGlyphs(p.name)).equalsIgnoreCase(Strings.stripColors(Strings.stripGlyphs(args[0]))));
 				}
 				if (found != null) {
-					if (CommandsManager.require(Rules.has(found, Permissions.forceVotekick), receiver, "Этот игрок защищен пластаном")) return;
-					if (CommandsManager.require(Rules.has(found, Permissions.whitelist), receiver, "Этот игрок защищен метастеклом")) return;
+					if (CommandsManager.require(Roles.has(found, Permissions.forceVotekick), receiver, "Этот игрок защищен пластаном")) return;
+					if (CommandsManager.require(Roles.has(found, Permissions.whitelist), receiver, "Этот игрок защищен метастеклом")) return;
 					Kicks.kickByName(receiver.user.name, found, reason);
 					receiver.sendMessage("Игрок забанен");
 				} else {

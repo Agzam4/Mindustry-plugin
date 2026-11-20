@@ -8,7 +8,7 @@ import arc.struct.Seq;
 import mindustry.gen.Player;
 import mindustry.net.Administration.PlayerInfo;
 
-public class Rules {
+public class Roles {
 
 	public static ObjectMap<String, UserRole> users = ObjectMap.of();
 	public static Seq<RoleRule> roles = Seq.with();

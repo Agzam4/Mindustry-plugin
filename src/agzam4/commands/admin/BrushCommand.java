@@ -6,7 +6,7 @@ import agzam4.CommandsManager.ReceiverType;
 import agzam4.admins.Admins;
 import agzam4.commands.CommandHandler;
 import agzam4.commands.Permissions;
-import agzam4.roles.Rules;
+import agzam4.roles.Roles;
 import arc.Events;
 import arc.math.geom.Bresenham2;
 import arc.struct.Seq;
@@ -211,7 +211,7 @@ public class BrushCommand extends CommandHandler<Player> {
 	private boolean allowedBlock(Block find, Player player) {
 		if(find == Blocks.air) return true;
 		if(find.canBeBuilt() || find.buildVisibility == BuildVisibility.hidden) return true;
-		if(Rules.has(player, Permissions.brushSandbox)) return true;
+		if(Roles.has(player, Permissions.brushSandbox)) return true;
 		return false;
 	}
 

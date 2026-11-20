@@ -6,7 +6,7 @@ import agzam4.CommandsManager.ReceiverType;
 import agzam4.Game;
 import agzam4.commands.CommandHandler;
 import agzam4.commands.Permissions;
-import agzam4.roles.Rules;
+import agzam4.roles.Roles;
 import agzam4.roles.UserRole;
 import agzam4.utils.Log;
 import arc.struct.ObjectSet;
@@ -33,7 +33,7 @@ public class HelperCommand extends CommandHandler<Object> {
             Player found = Game.findPlayer(args[0]);
 			if(require(found == null, sender, "[red]UIID не найден")) return;
             
-			UserRole user = Rules.user(found);
+			UserRole user = Roles.user(found);
 			if(require(user == null, sender, "[red]Игрок не помошник")) return;
 			if(args.length == 1) {
 				String permsStr = user.permissions != null ? user.permissions.permissions : "";
@@ -53,7 +53,7 @@ public class HelperCommand extends CommandHandler<Object> {
 			String permsStr = user.permissions.permissions;
 			if(permsStr == null || permsStr.trim().isEmpty()) sender.sendMessage(Strings.format("Игрок [gold]@[] имеет разрешения: [lightgray]<empty>", found.plainName()));
 			else sender.sendMessage(Strings.format("Игрок [gold]@[] имеет разрешения: [gold]@", found.plainName(), permsStr.replace('\n', ' ')));
-			Rules.save();
+			Roles.save();
 			return;
 		} else {
 			if(require(args.length < 2, sender, "[red]Слишком мало аргументов")) return;
@@ -66,7 +66,7 @@ public class HelperCommand extends CommandHandler<Object> {
 	            }
 				if(require(info == null, sender, "[red]Игрок не найден")) return;
 				
-				if(Rules.remove(info)) sender.sendMessage("Игрок [gold]" + info.plainLastName() + "[] успешно удален!");
+				if(Roles.remove(info)) sender.sendMessage("Игрок [gold]" + info.plainLastName() + "[] успешно удален!");
 				else sender.sendMessage("[red]Игрок [gold]" + info.plainLastName() + "[] не найден!");
 				return;
 			}
@@ -75,10 +75,10 @@ public class HelperCommand extends CommandHandler<Object> {
 			if(require(found == null, sender, "[red]Игрок не найден")) return;
 			
 			if(code == 2) {
-				if(Rules.refresh(found)) sender.sendMessage("Игрок [gold]" + found.plainName() + "[] успешно обновлен!");
+				if(Roles.refresh(found)) sender.sendMessage("Игрок [gold]" + found.plainName() + "[] успешно обновлен!");
 				else sender.sendMessage("[red]Игрок [gold]" + found.plainName() + "[] не найден в хелперах!");
 			} if(code == 1) {
-				if(Rules.add(found)) sender.sendMessage("Игрок [gold]" + found.plainName() + "[] успешно добавлен!");
+				if(Roles.add(found)) sender.sendMessage("Игрок [gold]" + found.plainName() + "[] успешно добавлен!");
 				else sender.sendMessage("[red]Игрок [gold]" + found.plainName() + "[] уже добавлен!");
 			}
 		}
@@ -90,7 +90,7 @@ public class HelperCommand extends CommandHandler<Object> {
 		if(args.length == 1) {
 			if(args[0].equals("remove")) {
 				Seq<String> list = Seq.with();
-				Rules.users.each((uuid, u) -> {
+				Roles.users.each((uuid, u) -> {
 					var info = Vars.netServer.admins.getInfo(uuid);
 					list.add(uuid + " " + (info != null ? info.lastName : (u.name != null ? u.name : "")));
 				});
@@ -100,7 +100,7 @@ public class HelperCommand extends CommandHandler<Object> {
 		}
         Player found = Game.findPlayer(args[0]);
         if(found == null) return null;
-        var user = Rules.user(found);
+        var user = Roles.user(found);
         if(user == null) return null;
 
 		Seq<String> list = new Seq<String>();
@@ -112,13 +112,13 @@ public class HelperCommand extends CommandHandler<Object> {
 		
 		for (var p : Permissions.values()) {
 			if(set.contains(p.name)) continue;
-			list.add((Rules.has(found, p.name) ? "-" : "+") + p.name);
+			list.add((Roles.has(found, p.name) ? "-" : "+") + p.name);
 		}
 		
 		CommandsManager.playerCommands().each(c -> {
 			if(!c.admin) return;
 			if(set.contains(c.text)) return;
-			list.add((Rules.has(found, c.text) ? "-" : "+") + c.text);
+			list.add((Roles.has(found, c.text) ? "-" : "+") + c.text);
 		});
 		return list;
 	}

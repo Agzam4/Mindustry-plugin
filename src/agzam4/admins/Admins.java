@@ -2,7 +2,7 @@ package agzam4.admins;
 
 import agzam4.bot.TUser.MessageData;
 import agzam4.commands.Permissions;
-import agzam4.roles.Rules;
+import agzam4.roles.Roles;
 import agzam4.roles.UserRole;
 import agzam4.server.Server;
 import agzam4.utils.Log;
@@ -31,11 +31,11 @@ public class Admins {
 	}
 	
 	public static boolean has(Player player, String string) {
-		return Rules.has(player, string);
+		return Roles.has(player, string);
 	}
 
 	public static boolean has(PlayerInfo info, String string) {
-		return Rules.has(info, string);
+		return Roles.has(info, string);
 	}
 	
 	public static boolean has(PlayerInfo info, Permissions permissions) {
@@ -51,7 +51,7 @@ public class Admins {
 	 * @return true of player was added or null if player is null or already added
 	 */
 	public static boolean add(@Nullable Player player) {
-		return Rules.add(player);
+		return Roles.add(player);
 	}
 
 	/**
@@ -59,22 +59,22 @@ public class Admins {
 	 * @return true of player was removed or null if player is null or not found
 	 */
 	public static boolean remove(@Nullable Player player) {
-		return Rules.remove(player);
+		return Roles.remove(player);
 	}
 
 	public static boolean remove(@Nullable PlayerInfo player) {
-		return Rules.remove(player);
+		return Roles.remove(player);
 	}
 	
 	public static @Nullable UserRole user(@Nullable Player player) {
-		return Rules.user(player);
+		return Roles.user(player);
 	}
 
 	public static @Nullable UserRole user(@Nullable PlayerInfo info) {
-		return Rules.user(info);
+		return Roles.user(info);
 	}
 
 	public static void save() {
-		Rules.save();
+		Roles.save();
 	}
 }

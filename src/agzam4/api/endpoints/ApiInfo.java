@@ -1,7 +1,7 @@
 package agzam4.api.endpoints;
 
 import agzam4.Game;
-import agzam4.roles.Rules;
+import agzam4.roles.Roles;
 import agzam4.admins.Admins;
 import agzam4.api.auth.SensitiveData;
 import agzam4.bans.Bans;
@@ -112,7 +112,7 @@ public class ApiInfo {
 		if(target == null) return null;
 		if(uuid == null) return null;
 		PlayerTrace trace = new PlayerTrace();
-		var user = Rules.user(uuid);
+		var user = Roles.user(uuid);
 		
 		trace.name = target.lastName;
 		trace.admin = target.admin;

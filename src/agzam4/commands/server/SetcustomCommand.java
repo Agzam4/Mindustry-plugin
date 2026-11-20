@@ -7,7 +7,7 @@ import agzam4.CommandsManager.ReceiverType;
 import agzam4.admins.Admins;
 import agzam4.commands.CommandHandler;
 import agzam4.commands.Permissions;
-import agzam4.roles.Rules;
+import agzam4.roles.Roles;
 import arc.struct.Seq;
 import mindustry.gen.Player;
 
@@ -29,7 +29,7 @@ public class SetcustomCommand extends CommandHandler<Object> {
 		if(require(!join && !leave, sender, "[red]Доступно только join/leave")) return;
 
 		String message = args.length == 2 ? "" : args[2];
-		boolean longname = receiver instanceof Player player ? Rules.has(player, Permissions.longname) : true;
+		boolean longname = receiver instanceof Player player ? Roles.has(player, Permissions.longname) : true;
 		if(!longname && message.length() > 200) message = message.substring(0, 200);
 		if(join) PlayersData.data(p.uuid()).connectMessage = message.isEmpty() ? null : message;
 		if(leave) PlayersData.data(p.uuid()).disconnectedMessage = message.isEmpty() ? null : message;
