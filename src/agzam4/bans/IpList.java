@@ -8,7 +8,19 @@ public class IpList {
     protected final TreeMap<Long, Long> ranges = new TreeMap<>();
 
     public boolean has(String ipStr) {
-        long ip = ipToLong(ipStr);
+        if (ipStr == null || ipStr.isEmpty()) return false;
+        String[] parts = ipStr.split("\\.");
+        if (parts.length != 4) return false;
+        long ip = 0;
+        for (int i = 0; i < 4; i++) {
+            try {
+                long octet = Long.parseLong(parts[i]);
+                if (octet < 0 || octet > 255) return false;
+                ip |= (octet << (24 - i * 8));
+            } catch (NumberFormatException e) {
+                return false;
+            }
+        }
         Map.Entry<Long, Long> floor = ranges.floorEntry(ip);
         return floor != null && ip <= floor.getValue();
     }
