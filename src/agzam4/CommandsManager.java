@@ -22,6 +22,7 @@ import agzam4.io.ByteBufferIO;
 import agzam4.logs.LogEvents.*;
 import agzam4.logs.Logs;
 import agzam4.managers.Players;
+import agzam4.moderation.Captcha;
 import agzam4.moderation.Kicks;
 import agzam4.roles.Roles;
 import agzam4.server.Server;
@@ -183,25 +184,13 @@ public class CommandsManager {
 			
 			if(e.player != null) {
 				if(Bans.isBot(e.player.ip())) {
-					// TODO: kick if under player limit
-					// FIXME: voting can allow to enable player
-					// TODO: voting to allow to join
-					// TODO: better logging
-					Players.disable(e.player);
-					Players.mute(e.player);
-					String text = "[scarlet] " + Iconc.warning + " Вы ограничены из-за подозрительной активности " +  Iconc.warning + "\n[]Обратитесь в [gold]/discord[]\nИли сообщите в админ чат [gold]/a[] (если админы на сервере)";
-					Call.setHudText(e.player.con, text);
-					Call.announce(e.player.con, text);
-					Call.sendMessage(e.player.con, text, null, null);
+					Captcha.onBotJoin(e.player);
 				}
 			}
 			
     	});
     	Events.on(PlayerLeave.class, e -> {
-			if(Bans.isBot(e.player.ip())) {
-				Players.enable(e.player);
-				Players.unmute(e.player);
-			}
+			Captcha.onLeave(e.player);
     	});
 		
 		Vars.netServer.admins.addActionFilter(action -> {
@@ -249,6 +238,7 @@ public class CommandsManager {
 			return true;
 		});
 		Vars.netServer.admins.addChatFilter((player, text) -> {
+			if(Captcha.handleChat(player, text)) return null;
 			if(player != null && text != null) {
 				Bots.notify(NotifyTag.chatMessage, "<u><b>" + TelegramBot.strip(player.name) + "</b></u>: " + TelegramBot.strip(text));
 				Logs.event(new ChatMessageLogEvent(player, text));

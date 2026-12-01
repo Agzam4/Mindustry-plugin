@@ -30,7 +30,12 @@ public class Players {
 
 	private static ObjectMap<String, PlayerMapSession> mapPlaytime = ObjectMap.of(); // UUID, PlayerMapSession
 
-	private static ObjectSet<String> disabled = ObjectSet.with();
+	public enum DisabledReason {
+		def,
+		bot
+	}
+
+	private static ObjectMap<String, DisabledReason> disabled = ObjectMap.of();
 	public static ObjectSet<String> muted = ObjectSet.with();
 	
 	public static void init() {
@@ -47,16 +52,19 @@ public class Players {
 
     	Events.on(PlayerLeave.class, e -> {
     		/**
-    		 * Saving PlayerEntity
+    		 * Saving PlayerEntity (skip session playtime if player never passed bot captcha)
     		 */
+    		boolean pendingCaptcha = disabledReason(e.player) == DisabledReason.bot;
     		@Nullable PlayerEntity playerEntity = joined.remove(e.player.uuid());
-    		if(playerEntity != null) {
+    		if(playerEntity != null && !pendingCaptcha) {
     			playerEntity.playtime += playerEntity.sessionPlaytime();
     			Databases.players.put(playerEntity);
     		}
     		
-    		var mpt = mapPlaytime.get(e.player.uuid());
-    		if(mpt != null) mpt.update();
+    		if(!pendingCaptcha) {
+    			var mpt = mapPlaytime.get(e.player.uuid());
+    			if(mpt != null) mpt.update();
+    		}
     	});
 
     	Events.on(GameOverEvent.class, e -> {
@@ -85,7 +93,18 @@ public class Players {
 	public static int gamePlaytime(Player player) {
 		var ent = joinedEntity(player);
 		if(ent == null) return 0;
+		if(disabledReason(player) == DisabledReason.bot) return ent.playtime;
 		return ent.playtime + ent.sessionPlaytime();
+	}
+
+	/** Resets session start timestamps (e.g. after passing captcha so playtime counts from verification). */
+	public static void resetSessionStart(Player player) {
+		if(player == null) return;
+		long now = Time.millis();
+		var ent = joined.get(player.uuid());
+		if(ent != null) ent.joinTime = now;
+		var mpt = mapPlaytime.get(player.uuid());
+		if(mpt != null) mpt.sessionJoinTime = now;
 	}
 
 	public static int gamePlaytime(String uuid) {
@@ -106,18 +125,23 @@ public class Players {
 	}
 
 	public static boolean disabled(Player player) {
-//		long comp = Time.millis();
-//		boolean d = disabled.get(player.uuid(), comp) < comp;
-//		if(!d) disabled.remove(player.uuid()); // clear not disabled
-		return disabled.contains(player.uuid());
+		return disabled.containsKey(player.uuid());
+	}
+
+	public static @Nullable DisabledReason disabledReason(Player player) {
+		return disabled.get(player.uuid());
 	}
 
 	public static boolean disable(Player player) {
-		return disabled.add(player.uuid());
+		return disable(player, DisabledReason.def);
+	}
+
+	public static boolean disable(Player player, DisabledReason reason) {
+		return disabled.put(player.uuid(), reason) == null;
 	}
 	
 	public static boolean enable(Player player) {
-		return disabled.remove(player.uuid());
+		return disabled.remove(player.uuid()) != null;
 	}
 	
 

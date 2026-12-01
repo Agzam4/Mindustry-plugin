@@ -26,6 +26,7 @@ import agzam4.logs.Logs;
 import agzam4.managers.Players;
 import agzam4.maps.MapsManager;
 import agzam4.mcp.Mcp;
+import agzam4.moderation.Captcha;
 import agzam4.moderation.JoinHandler;
 import agzam4.moderation.Kicks;
 import agzam4.net.NetMenu;
@@ -96,6 +97,7 @@ public class AgzamPlugin extends Plugin {
 
     		Log.info("[magenta][INIT] Kicks...");
     		Kicks.init();
+    		Captcha.init();
     		Bans.init();
     		Antigriefs.init();
 
