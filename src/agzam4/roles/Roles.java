@@ -5,6 +5,7 @@ import agzam4.commands.Permissions;
 import agzam4gen.config.RolesConfig;
 import arc.struct.ObjectMap;
 import arc.struct.Seq;
+import arc.util.Log;
 import mindustry.gen.Player;
 import mindustry.net.Administration.PlayerInfo;
 
@@ -40,19 +41,24 @@ public class Roles {
 	public static boolean has(String permission, String uuid, String usid) {
 		var user = users.get(uuid);
 		if(user == null) {
+//			Log.info("== user not found ==");
 			var res = RoleRule.def.permissions.has(permission);
+//			Log.info("Check: @ is @", permission, res);
 			if(res == PermissionTestResult.allow) return true;
 			if(res == PermissionTestResult.deny) return false;
 			return defaulUser(permission);
 		}
 		if(user.usid != null && !user.usid.equals(usid)) return defaulUser(permission);
 		var res = user.permissions.has(permission);
+//		Log.info("== user is ok ==");
+//		Log.info("Check: @ is @", permission, res);
 		if(res == PermissionTestResult.allow) return true;
 		if(res == PermissionTestResult.deny) return false;
 		return defaulUser(permission);
 	}
 
 	public static boolean defaulUser(String permission) {
+//		Log.info("Default: @", CommandsManager.getAnyAcsessCommands());
 		return CommandsManager.getAnyAcsessCommands().contains(permission); //RoleRule.def.permissions.has(permission) == PermissionTestResult.allow;
 	}
 	
