@@ -9,6 +9,7 @@ import agzam4.dev.ProcessController;
 import agzam4.utils.Log;
 import arc.files.Fi;
 import arc.struct.ObjectMap;
+import arc.struct.ObjectSet;
 import arc.struct.Seq;
 import arc.util.io.PropertiesUtils;
 import mindustry.Vars;
@@ -49,6 +50,8 @@ public class Dev {
 			eventsFileDst[i] = user.child("build").child("libs").child("config").child("events").child(type[i] + ".jar");
 			Log.info("Events src: [blue]@[]", eventsFileSrc[i].absolutePath());
 			Log.info("Events trget: [blue]@[]", eventsFileDst[i].absolutePath());
+//			if(eventsFileDst[i].exists()) continue;
+			eventsFileSrc[i].copyTo(eventsFileDst[i]);
 			
 		}
 		
@@ -60,7 +63,17 @@ public class Dev {
 			if(input.contains(props.get("admin.name")) && !input.contains("status")) return "admin add " + props.get("admin.name");
 			return null;
 		});
+		
+		ObjectSet<String> errors = new ObjectSet<String>();
+		
 		plugin.filter = s -> {
+			if(s.length() > 256) return false;
+			if(s.contains("	at ")) {
+				if(errors.contains(s)) return false;
+				errors.add(s);
+				return true;
+			}
+//			if(s.contains("arc.util.serialization.")) return false;
 			if(s.startsWith("> ")) return false;
 			if(s.equals("  ")) return false;
 			return true;
