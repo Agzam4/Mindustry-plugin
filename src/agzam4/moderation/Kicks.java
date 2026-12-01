@@ -8,6 +8,7 @@ import agzam4.logs.Logs;
 import agzam4gen.config.ModerationConfig;
 import agzam4gen.config.ServerConfig;
 import agzam4.logs.LogEvents.KickLogEvent;
+import agzam4.managers.Players;
 import agzam4.bot.Bots.NotifyTag;
 import arc.Events;
 import arc.math.Mathf;
@@ -82,6 +83,13 @@ public class Kicks {
 
 	public static void sendDiscord(NetConnection con) {
 		if(ServerConfig.discordLink != null && !ServerConfig.discordLink.isEmpty()) Call.openURI(con, ServerConfig.discordLink);
+	}
+
+	public static boolean canVote(Player player) {
+		if(Players.disabled(player)) return false;
+		if(Players.mapPlaytime(player) < ModerationConfig.voteRequiredMapPlaytime) return false;
+		if(Players.gamePlaytime(player) < ModerationConfig.voteRequiredTotalPlaytime) return false;
+		return true;
 	}
 	
 }
