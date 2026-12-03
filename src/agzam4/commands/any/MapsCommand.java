@@ -5,18 +5,27 @@ import agzam4.CommandsManager.CommandSender;
 import agzam4.commands.CommandHandler;
 import agzam4.maps.MapSlot;
 import agzam4.maps.MapsManager;
+import agzam4.maps.MapsUi;
+import agzam4.maps.MapsUi.MapFilter;
 import arc.struct.Seq;
 import arc.util.Strings;
+import mindustry.gen.Player;
 
 public class MapsCommand extends CommandHandler<Object> {
 
 	{
-		parms = "[all/custom/default/event]";
+		parms = "[all/custom/default/playlist]";
 		desc = "Показывает список доступных карт. Отображает все карты по умолчанию";
 	}
 	
 	@Override
 	public void command(String[] args, CommandSender sender, Object receiver, ReceiverType type) {
+		if(receiver instanceof Player player) {
+			if(require(MapsManager.maps.isEmpty(), sender, "[red]Карты не найдены")) return;
+			MapsUi.showMaps(player, MapFilter.parse(args.length > 0 ? args[0] : null));
+			return;
+		}
+
 		String types = "all";
 		if(args.length == 0) types = "all";
 		else types = args[0];

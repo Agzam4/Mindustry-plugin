@@ -25,6 +25,7 @@ import agzam4.logs.LogEvents.GameOverLogEvent;
 import agzam4.logs.Logs;
 import agzam4.managers.Players;
 import agzam4.maps.MapsManager;
+import agzam4.maps.MapsUi;
 import agzam4.mcp.Mcp;
 import agzam4.moderation.Captcha;
 import agzam4.moderation.JoinHandler;
@@ -103,6 +104,7 @@ public class AgzamPlugin extends Plugin {
 
     		Log.info("[magenta][INIT] Maps...");
     		MapsManager.init();
+    		MapsUi.init();
     		Log.info("[magenta][INIT] Arts...");
     		Arts.init();
 

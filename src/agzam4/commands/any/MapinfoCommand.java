@@ -5,19 +5,14 @@ import static agzam4.Emoji.oreBlocksEmoji;
 
 import agzam4.CommandsManager.ReceiverType;
 import agzam4.CommandsManager.CommandSender;
-import agzam4.admins.Admins;
 import agzam4.commands.CommandHandler;
 import agzam4.commands.Permissions;
+import agzam4.maps.MapsUi;
+import agzam4.maps.MapsUi.WorldResources;
 import agzam4.roles.Roles;
-import agzam4.utils.Log;
 import arc.graphics.Color;
 import mindustry.Vars;
-import mindustry.content.Blocks;
-import mindustry.content.Items;
-import mindustry.content.Liquids;
 import mindustry.gen.Player;
-import mindustry.type.Item;
-import mindustry.type.Liquid;
 
 public class MapinfoCommand extends CommandHandler<Object> {
 
@@ -27,48 +22,17 @@ public class MapinfoCommand extends CommandHandler<Object> {
 	
 	@Override
 	public void command(String[] args, CommandSender sender, Object receiver, ReceiverType type) {
-		final Item itemDrops[] = new Item[] {
-				Items.copper,
-				Items.lead,
-				Items.scrap,
-				Items.sand,
-				Items.coal,
-				Items.titanium,
-				Items.thorium
-		};
-		final Liquid liquidDrops[] = new Liquid[] {
-				Liquids.water,
-				Liquids.oil,
-				Liquids.slag,
-				Liquids.cryofluid
-		};
-		int counter[] = new int[itemDrops.length];
-		int lcounter[] = new int[liquidDrops.length];
-		int summaryCounter = 0;
-		int typesCounter = 0;
-		for(int x = 0; x < Vars.world.width(); x++){
-			for(int y = 0; y < Vars.world.height(); y++) {
-				if(Vars.world.tile(x, y).block() != Blocks.air) continue;
-				Item floor = Vars.world.tile(x, y).floor().itemDrop;
-				Item overlay = Vars.world.tile(x, y).overlay().itemDrop;
-				Liquid lfloor = Vars.world.tile(x, y).floor().liquidDrop;
-				Liquid loverlay = Vars.world.tile(x, y).overlay().liquidDrop;
-				for (int i = 0; i < counter.length; i++) {
-					if(itemDrops[i] == overlay || itemDrops[i] == floor) {
-						if(counter[i] == 0) {
-							typesCounter++;
-						}
-						counter[i]++;
-						summaryCounter++;
-					}
-				}
-				for (int i = 0; i < liquidDrops.length; i++) {
-					if(liquidDrops[i] == loverlay || liquidDrops[i] == lfloor) {
-						lcounter[i]++;
-					}
-				}
-			}
+		if(receiver instanceof Player player) {
+			MapsUi.showMapInfo(player);
+			return;
 		}
+
+		WorldResources res = MapsUi.collectWorldResources();
+		int[] counter = res.ores();
+		int[] lcounter = res.liquids();
+		int summaryCounter = res.totalOres();
+		int typesCounter = res.oreTypes();
+
 		StringBuilder worldInfo = new StringBuilder();
 		if(summaryCounter == 0) return;
 		worldInfo.append("Информация о карте:\n");
@@ -80,7 +44,6 @@ public class MapinfoCommand extends CommandHandler<Object> {
 		for (int i = 0; i < counter.length; i++) {
 			float cv = ((float)counter[i])*typesCounter/summaryCounter/3f;
 			if(cv > 1/3f) cv = 1/3f;
-			Log.info("cv: @", cv);
 			int percent = (int) Math.ceil(counter[i]*100d/summaryCounter);
 			Color c = Color.HSVtoRGB(cv*360f, 80, 100);
 			worldInfo.append(oreBlocksEmoji[i]);
@@ -106,7 +69,7 @@ public class MapinfoCommand extends CommandHandler<Object> {
 				worldInfo.append("\n[white]");
 				worldInfo.append(liquidsEmoji[i]);
 				worldInfo.append("[lightgray]: ");
-				worldInfo.append(counter[i]);
+				worldInfo.append(lcounter[i]);
 				isLFound = true;
 			}
 		}
