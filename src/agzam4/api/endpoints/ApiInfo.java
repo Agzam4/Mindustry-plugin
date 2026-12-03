@@ -1,5 +1,6 @@
 package agzam4.api.endpoints;
 
+import agzam4.CommandsManager;
 import agzam4.Game;
 import agzam4.roles.Roles;
 import agzam4.admins.Admins;
@@ -10,9 +11,12 @@ import agzam4.geo.GeoInfo;
 import agzam4.geo.GeoIp;
 import agzam4.managers.Players;
 import agzam4.managers.Players.PlayerSearchResult;
+import agzam4.maps.MapsManager;
 import agzam4gen.api.dependencies.*;
 import agzam4proc.apt.api.ApiAnnotations.*;
 import agzam4proc.apt.api.lib.ApiResponse;
+import arc.struct.ObjectSet;
+import arc.struct.Seq;
 import arc.util.Nullable;
 import mindustry.Vars;
 import mindustry.net.Administration.PlayerInfo;
@@ -26,11 +30,39 @@ public class ApiInfo {
     	public String uuid;
     	public String name;
 		public long playtime;
+		public boolean admin;
+		public boolean mapMaker;
+		public String[] permissions;
     	
     	public ResolvedPlayerStats(PlayerInfo info) {
     		this.uuid = info.id;
     		this.name = info.lastName;
     		this.playtime = Players.gamePlaytime(info.id);
+    		this.admin = info.admin;
+    		this.mapMaker = MapsManager.maker(info.id) != null;
+    		this.permissions = resolvePermissions(info);
+		}
+
+		private static String[] resolvePermissions(PlayerInfo info) {
+			if (info.admin) return new String[0];
+			ObjectSet<String> candidates = new ObjectSet<>();
+			for (Permissions p : Permissions.values()) candidates.add(p.name);
+			for (var cmd : CommandsManager.playerCommands()) candidates.add(cmd.text);
+			candidates.addAll("helper", "banslist", "unban", "js");
+			var user = Roles.user(info);
+			if (user != null && user.permissions != null) {
+				for (String p : user.permissions.allow()) candidates.add(p);
+			}
+			for (var role : Roles.roles) {
+				if (role.permissions != null) {
+					for (String p : role.permissions.allow()) candidates.add(p);
+				}
+			}
+			Seq<String> granted = new Seq<>();
+			for (String perm : candidates) {
+				if (Admins.has(info, perm)) granted.add(perm);
+			}
+			return granted.toArray(String.class);
 		}
 
     }
