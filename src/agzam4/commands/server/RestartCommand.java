@@ -5,12 +5,13 @@ import agzam4.CommandsManager;
 import agzam4.CommandsManager.CommandSender;
 import agzam4.CommandsManager.ReceiverType;
 import agzam4.commands.CommandHandler;
+import agzam4.server.MemoryGuard;
 import arc.struct.Seq;
 
 public class RestartCommand extends CommandHandler<Object> {
 
 	{
-		parms = "[on/off/force]";
+		parms = "[on/off/force/save]";
 		desc = "Перезагрузить сервер";
 	}
 	
@@ -18,6 +19,14 @@ public class RestartCommand extends CommandHandler<Object> {
 	public void command(String[] args, CommandSender sender, Object receiver, ReceiverType type) {
 		if(require(args.length != 1, sender, "Перезапуск: [lightgray]" + CommandsManager.needServerRestart)) return;
 		if(args[0].equalsIgnoreCase("force")) {
+			Game.stop();
+			return;
+		}
+		if(args[0].equalsIgnoreCase("save")) {
+			boolean saved = MemoryGuard.saveForRestart("Manual restart (save)");
+			sender.sendMessage(saved
+					? "Мир и данные сохранены, перезапуск сервера..."
+					: "Данные сохранены (активная игра не найдена), перезапуск сервера...");
 			Game.stop();
 			return;
 		}
@@ -38,8 +47,8 @@ public class RestartCommand extends CommandHandler<Object> {
 	
 	@Override
 	public Seq<String> complete(String[] args, Object receiver, ReceiverType type) {
-		if(CommandsManager.needServerRestart) return Seq.with("stop");
-		return Seq.with("on", "force");
+		if(CommandsManager.needServerRestart) return Seq.with("off", "force", "save");
+		return Seq.with("on", "force", "save");
 	}
 	
 }

@@ -252,6 +252,15 @@ public final class MemoryGuard {
 	}
 
 	/**
+	 * Saves world, active event states, and plugin data so the next startup
+	 * automatically restores the session via {@link #tryAutoRecover()}.
+	 */
+	public static boolean saveForRestart(String reason) {
+		String timestamp = fileTimeFormat.format(Instant.now());
+		return saveAllState(reason, timestamp);
+	}
+
+	/**
 	 * Executes the emergency OOM sequence once: frees ballast, writes diagnostic report,
 	 * saves map + event states + plugin data, notifies Telegram, and exits.
 	 */
@@ -612,10 +621,12 @@ public final class MemoryGuard {
 			Vars.state.rules.sector = null;
 			Vars.state.set(State.playing);
 			String restoredMap = Vars.state.map != null ? Vars.state.map.plainName() : "unknown";
-			Log.info("[lime]Auto-recovered map '@' at wave @", restoredMap, Vars.state.wave);
+			String reason = meta != null ? meta.getString("reason", "") : "";
+			Log.info("[lime]Auto-recovered map '@' at wave @ (@)", restoredMap, Vars.state.wave, reason);
 			Bots.notify(NotifyTag.serverInfo, Strings.format(
-					"<b>[MemoryGuard]</b> Server restored after OOM: <code>@</code> (wave @)",
-					TelegramBot.strip(restoredMap), Vars.state.wave));
+					"<b>[MemoryGuard]</b> Server restored: <code>@</code> (wave @)@",
+					TelegramBot.strip(restoredMap), Vars.state.wave,
+					reason.isEmpty() ? "" : " — <code>" + TelegramBot.strip(reason) + "</code>"));
 		} catch (Throwable t) {
 			Log.err("Failed to auto-recover save", t);
 			ServerEventsManager.resetAfterFailedLoad();
