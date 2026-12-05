@@ -16,7 +16,7 @@ import mindustry.Vars;
 
 public class Dev {
 
-	static Fi root = new Fi(System.getProperty("user.dir") + "/build/libs/");
+	static Fi root = new Fi(System.getProperty("user.dir") + "/dev-server/");
 	static Fi proxyRoot = new Fi(System.getProperty("user.dir") + "/proxy/build");
 	
 	static Scanner scanner = new Scanner(System.in);
@@ -40,6 +40,9 @@ public class Dev {
 			GithubDownloader.latest("Anuken/Mindustry", n -> n.equals("server-release.jar"), serverRelease);
 		}
 
+		root.child("config").child("mods").mkdirs();
+		root.child("config").child("events").mkdirs();
+
 		Fi user = Fi.get(System.getProperty("user.dir"));
 		
 		Seq<Fi> pluginFiles = root.child("config").findAll(f -> f.name().endsWith(".jar"));
@@ -47,7 +50,7 @@ public class Dev {
 		Fi[] eventsFileDst = new Fi[type.length];
 		for (int i = 0; i < type.length; i++) {
 			eventsFileSrc[i] = user.parent().child(type[i]).child("build").child("libs").child(type[i] + ".jar");
-			eventsFileDst[i] = user.child("build").child("libs").child("config").child("events").child(type[i] + ".jar");
+			eventsFileDst[i] = root.child("config").child("events").child(type[i] + ".jar");
 			Log.info("Events src: [blue]@[]", eventsFileSrc[i].absolutePath());
 			Log.info("Events trget: [blue]@[]", eventsFileDst[i].absolutePath());
 //			if(eventsFileDst[i].exists()) continue;

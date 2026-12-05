@@ -84,6 +84,15 @@ jar{
     }
 }
 
+tasks.register('copyPluginToDevServer', Copy) {
+    from(tasks.named('jar').flatMap { it.archiveFile })
+    into(layout.projectDirectory.dir('dev-server/config/mods'))
+}
+
+tasks.named('jar').configure {
+    finalizedBy('copyPluginToDevServer')
+}
+
 def generatedSourceDir = file(generatedSrc)
 
 compileJava {

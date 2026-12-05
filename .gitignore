@@ -17,6 +17,7 @@ gradlew.bat
 /local.properties
 gradle-app.setting
 /build/
+/dev-server/
 
 # Env
 .env.properties
