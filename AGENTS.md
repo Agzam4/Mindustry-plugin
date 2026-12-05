@@ -41,8 +41,13 @@ Run commands from the repository root unless noted.
    - Do not micro-optimize memory at the expense of server TPS or blocking the main game loop (use async/DB/worker patterns where appropriate).
 3. **Consistency & Minimalism**:
    - Do not bloat the codebase. Keep changes focused, concise, and aligned with existing patterns. Avoid unnecessary abstractions, wrapper classes, or speculative features.
-4. **Generated Files & Submodules**:
+4. **Java Codestyle (Strict — Do Not Use Standard Sun/Google Java Style)**:
+   - **Constants (`static final`)**: Use `camelCase` (e.g. `private static final int maxSize = 64;`), **NEVER** `UPPER_SNAKE_CASE` (`MAX_SIZE`).
+   - **Control flow spacing**: Write `if(...)`, `else if(...)`, `switch(...)` with **NO space** before `(`; keep space in `for (...)`, `while (...)`, `catch (...)`.
+   - **Indentation**: Use tabs (`\t`), never spaces.
+   - **Utilities**: Prefer Arc/Mindustry primitives (`Seq`, `ObjectMap`, `Strings.format("@", ...)`, `agzam4.utils.Log`).
+5. **Generated Files & Submodules**:
    - NEVER hand-edit `gen/` or `web/src/api/gen/` — regenerate them with `./gradlew compileJava --no-daemon`.
    - When modifying `web/` or `proxy/`, remember they are separate git submodules.
-5. **Web UI Consistency**:
+6. **Web UI Consistency**:
    - Reuse existing components in `web/src/components/` and SCSS variables in `web/src/styles/variables.scss`. Do not introduce new UI libraries or ad-hoc color/spacing tokens.

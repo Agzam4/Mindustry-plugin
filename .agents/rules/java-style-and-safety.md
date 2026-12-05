@@ -2,10 +2,15 @@
 
 Apply these rules whenever editing files under `src/`, `processor/`, or `tests/`.
 
-## Codestyle (Match Existing Code)
+## Codestyle (Strict — Match Existing Repo Style, NOT Standard Java Style)
 
+- **Constants (`static final`)**: Always use `camelCase`, **NEVER** `UPPER_SNAKE_CASE`.
+  - Good: `private static final int maxCodeBytes = 1024 * 100;`
+  - Bad: `private static final int MAX_CODE_BYTES = 1024 * 100;`
+- **Control flow spacing**: **NO space** after `if`, `else if`, `switch`; **space** after `for`, `while`, `catch`.
+  - Good: `if(x == null) return;`, `} else if(y > 0) {`, `switch(mode) {`, `for (int i = 0; i < n; i++) {`
+  - Bad: `if (x == null) return;`, `} else if (y > 0) {`, `switch (mode) {`
 - **Indentation**: Use tabs (`\t`) for indentation in Java files.
-- **Control flow**: `if(...)` without space before `(`, `for (...)` with space; keep nesting shallow with early returns.
 - **Collections & Utilities**: Prefer Arc/Mindustry primitives (`arc.struct.Seq`, `arc.struct.ObjectMap`, `arc.util.Strings.format("@", ...)`, `agzam4.utils.Log`) over heavy Java stream pipelines or third-party collections.
 - **No bloat**: Keep classes and methods concise and direct. Match existing static-helper / spec patterns instead of inventing new frameworks or layers.
 
