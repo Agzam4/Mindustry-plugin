@@ -141,6 +141,16 @@ public class ServerEventsManager {
 		isLoaded = true;
 	}
 
+	public static void resetAfterFailedLoad() {
+		pendingRecovery = null;
+		events.each(event -> event.stop());
+		activeEvents.clear();
+		EventsBlocks.reset();
+		EventsLabels.reset();
+		isLoaded = false;
+		if(world != null) world.setGenerating(false);
+	}
+
 	/**
 	 * Collects active events and their serialized states for emergency recovery.
 	 */

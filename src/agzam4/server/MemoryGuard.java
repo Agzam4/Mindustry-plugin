@@ -46,6 +46,7 @@ import arc.util.serialization.Jval;
 import arc.util.serialization.Jval.Jformat;
 import mindustry.Vars;
 import mindustry.core.GameState.State;
+import mindustry.game.Gamemode;
 import mindustry.gen.Groups;
 import mindustry.io.SaveIO;
 import mindustry.net.Packets.KickReason;
@@ -604,11 +605,12 @@ public final class MemoryGuard {
 		}
 
 		try {
-			SaveIO.load(lastSave);
-			Vars.state.set(State.playing);
 			if(!Vars.net.server()) {
 				Vars.netServer.openServer();
 			}
+			SaveIO.load(lastSave);
+			Vars.state.rules.sector = null;
+			Vars.state.set(State.playing);
 			String restoredMap = Vars.state.map != null ? Vars.state.map.plainName() : "unknown";
 			Log.info("[lime]Auto-recovered map '@' at wave @", restoredMap, Vars.state.wave);
 			Bots.notify(NotifyTag.serverInfo, Strings.format(
@@ -616,7 +618,19 @@ public final class MemoryGuard {
 					TelegramBot.strip(restoredMap), Vars.state.wave));
 		} catch (Throwable t) {
 			Log.err("Failed to auto-recover save", t);
-			ServerEventsManager.setPendingRecovery(null);
+			ServerEventsManager.resetAfterFailedLoad();
+			Vars.state.set(State.menu);
+			Bots.notify(NotifyTag.serverInfo, "<b>[MemoryGuard]</b> Failed to auto-recover save: <code>"
+					+ TelegramBot.strip(String.valueOf(t.getMessage())) + "</code>");
+			try {
+				mindustry.maps.Map fallback = Vars.maps.getNextMap(Gamemode.survival, null);
+				if(fallback != null) {
+					Vars.world.loadMap(fallback);
+					Vars.state.set(State.playing);
+				}
+			} catch (Throwable fallbackErr) {
+				Log.err("Failed to load fallback map after failed recovery", fallbackErr);
+			}
 		}
 	}
 
