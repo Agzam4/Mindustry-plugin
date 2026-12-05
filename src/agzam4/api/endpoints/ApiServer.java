@@ -5,10 +5,13 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 
 import agzam4.admins.Admins;
+import agzam4.commands.Permissions;
+import agzam4.utils.MemoryProfiler;
 import agzam4gen.api.dependencies.Auth;
 import agzam4gen.api.dependencies.BodyParm;
 import agzam4proc.apt.api.ApiAnnotations.Post;
 import agzam4proc.apt.api.ApiAnnotations.Router;
+import agzam4proc.apt.api.ApiAnnotations.Type;
 import agzam4proc.apt.api.lib.ApiResponse;
 import arc.Core;
 import mindustry.Vars;
@@ -47,6 +50,59 @@ public class ApiServer {
 
 		if (errorRef.get() != null) return "Error: " + errorRef.get().getMessage();
 	    return resultRef.get();
+	}
+
+	@Post
+	public static MemorySnapshot memory(@Auth PlayerInfo info, @BodyParm int top, @BodyParm boolean all) throws ApiResponse {
+		if(!Admins.has(info, Permissions.memory)) throw ApiResponse.forbidden;
+		return MemoryProfiler.snapshot(top, all);
+	}
+
+	@Type
+	public static class MemoryUsageInfo {
+		public String name;
+		public String type;
+		public long used;
+		public long committed;
+		public long max;
+	}
+
+	@Type
+	public static class BufferPoolInfo {
+		public String name;
+		public long count;
+		public long used;
+		public long capacity;
+	}
+
+	@Type
+	public static class GcInfo {
+		public String name;
+		public long collections;
+		public long timeMs;
+	}
+
+	@Type
+	public static class ClassHistogramEntry {
+		public int rank;
+		public long instances;
+		public long bytes;
+		public String className;
+		public String module;
+	}
+
+	@Type
+	public static class MemorySnapshot {
+		public MemoryUsageInfo heap;
+		public MemoryUsageInfo nonHeap;
+		public MemoryUsageInfo[] pools;
+		public BufferPoolInfo[] buffers;
+		public GcInfo[] gc;
+		public ClassHistogramEntry[] histogram;
+		public long totalInstances;
+		public long totalBytes;
+		public String histogramError;
+		public boolean allObjects;
 	}
 	
 }

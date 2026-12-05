@@ -9,7 +9,7 @@ public enum Permissions {
 	logs,
 	sensitiveData,
 	traceAdmins,
-	forceRunwave, brushSandbox, longname, whitelist, manageMaps, manageMapCreators, manageMcp, manageArts, forceJoin, readMute, georules;
+	forceRunwave, brushSandbox, longname, whitelist, manageMaps, manageMapCreators, manageMcp, manageArts, forceJoin, readMute, georules, memory;
 	
 	public final String name;
 	
