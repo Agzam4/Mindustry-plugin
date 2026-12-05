@@ -7,9 +7,11 @@ import arc.Events;
 import arc.files.Fi;
 import arc.func.Boolf;
 import arc.func.Cons2;
+import arc.struct.ObjectMap;
 import arc.struct.ObjectSet;
 import arc.struct.Seq;
 import arc.util.Nullable;
+import arc.util.serialization.Jval;
 import mindustry.Vars;
 import mindustry.game.EventType.*;
 import mindustry.gen.Player;
@@ -33,7 +35,14 @@ public class ServerEventsManager {
 	public static boolean[] isEventsOn;
 
 	private static boolean isLoaded = false;
+	private static @Nullable RecoveryEventsState pendingRecovery;
 	boolean isRunning = false;
+
+	private static class RecoveryEventsState {
+		final Seq<String> activeNames = new Seq<>();
+		final Seq<String> runningNames = new Seq<>();
+		final ObjectMap<String, Jval> states = new ObjectMap<>();
+	}
 	
 	public static void init() {
 		EventsLabels.init();
@@ -92,15 +101,105 @@ public class ServerEventsManager {
 	private static boolean firstUpdate = false;
 	
 	public static void worldLoadEnd(WorldLoadEndEvent e) {
-		if(MapsManager.current == null) return;
-		EventsBlocks.set();
+		RecoveryEventsState recovery = pendingRecovery;
+		pendingRecovery = null;
 
-		activeEvents.each(event -> event.prepare());
-		activeEvents.each(event -> event.run());
-		
-		world.setGenerating(false);
+		if(MapsManager.current == null && recovery == null) return;
+		if(world != null) EventsBlocks.set();
+
+		if(recovery != null) {
+			activeEvents.clear();
+			for (int i = 0; i < recovery.activeNames.size; i++) {
+				ServerEvent event = find(recovery.activeNames.get(i));
+				if(event != null && !activeEvents.contains(event)) {
+					activeEvents.add(event);
+				}
+			}
+			activeEvents.each(event -> event.prepare());
+			activeEvents.each(event -> {
+				if(recovery.runningNames.isEmpty() || recovery.runningNames.contains(event.name)) {
+					event.run();
+				}
+			});
+			activeEvents.each(event -> {
+				Jval state = recovery.states.get(event.name);
+				if(state != null) {
+					try {
+						event.loadState(state);
+					} catch (Throwable t) {
+						Log.err(t);
+					}
+				}
+			});
+		} else {
+			activeEvents.each(event -> event.prepare());
+			activeEvents.each(event -> event.run());
+		}
+
+		if(world != null) world.setGenerating(false);
 		firstUpdate = true;
 		isLoaded = true;
+	}
+
+	/**
+	 * Collects active events and their serialized states for emergency recovery.
+	 */
+	public static Jval collectRecoveryData() {
+		Jval root = Jval.newObject();
+		Jval active = Jval.newArray();
+		Jval running = Jval.newArray();
+		Jval states = Jval.newObject();
+
+		for (int i = 0; i < activeEvents.size; i++) {
+			ServerEvent event = activeEvents.get(i);
+			if(event == null) continue;
+			active.add(event.name);
+			if(event.isRunning()) {
+				running.add(event.name);
+			}
+			try {
+				Jval state = event.saveState();
+				if(state != null) {
+					states.put(event.name, state);
+				}
+			} catch (Throwable t) {
+				Log.err(t);
+			}
+		}
+
+		root.put("active", active);
+		root.put("running", running);
+		root.put("states", states);
+		return root;
+	}
+
+	/**
+	 * Schedules event states to be restored on the next {@link WorldLoadEndEvent}.
+	 */
+	public static void setPendingRecovery(@Nullable Jval data) {
+		if(data == null || !data.isObject()) {
+			pendingRecovery = null;
+			return;
+		}
+		RecoveryEventsState recovery = new RecoveryEventsState();
+		if(data.has("active") && data.get("active").isArray()) {
+			for (Jval item : data.get("active").asArray()) {
+				if(item.isString()) recovery.activeNames.add(item.asString());
+			}
+		}
+		if(data.has("running") && data.get("running").isArray()) {
+			for (Jval item : data.get("running").asArray()) {
+				if(item.isString()) recovery.runningNames.add(item.asString());
+			}
+		}
+		if(data.has("states") && data.get("states").isObject()) {
+			for (var entry : data.get("states").asObject()) {
+				if(entry.value != null) {
+					recovery.states.put(entry.key, entry.value);
+				}
+			}
+		}
+		pendingRecovery = recovery;
 	}
 	
 	public static void update() {

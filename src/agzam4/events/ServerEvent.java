@@ -4,6 +4,7 @@ import arc.files.Fi;
 import arc.util.I18NBundle;
 import arc.util.Nullable;
 import arc.util.Strings;
+import arc.util.serialization.Jval;
 import mindustry.game.EventType.BlockBuildEndEvent;
 import mindustry.game.EventType.BlockDestroyEvent;
 import mindustry.game.EventType.ConfigEvent;
@@ -145,6 +146,22 @@ public abstract class ServerEvent {
 	}
 
 	public void trigger(@Nullable Player player, String... args) {
+		// for @Override
+	}
+
+	/**
+	 * Serializes custom event state for recovery (e.g., on OOM or emergency shutdown).
+	 * @return serialized state or null if this event has no state to persist
+	 */
+	public @Nullable Jval saveState() {
+		return null;
+	}
+
+	/**
+	 * Restores custom event state after loading a recovery save.
+	 * Called on the main thread after prepare() and run().
+	 */
+	public void loadState(Jval state) {
 		// for @Override
 	}
 

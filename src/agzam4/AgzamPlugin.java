@@ -31,6 +31,7 @@ import agzam4.moderation.Captcha;
 import agzam4.moderation.JoinHandler;
 import agzam4.moderation.Kicks;
 import agzam4.net.NetMenu;
+import agzam4.server.MemoryGuard;
 import agzam4.server.Server;
 import agzam4.utils.Log;
 import agzam4.votes.SkipmapVoteSession;
@@ -70,6 +71,7 @@ public class AgzamPlugin extends Plugin {
     		ApiServer.init();
     		Log.info("[magenta][INIT] Server & game...");
     		Server.init();
+    		MemoryGuard.init();
     		Game.init();
     		try {
     			Log.info("[magenta][INIT] Telegram...");
@@ -123,6 +125,7 @@ public class AgzamPlugin extends Plugin {
 
     		Events.on(ServerLoadEvent.class, e -> {
     			Images.init();
+    			Core.app.post(MemoryGuard::tryAutoRecover);
     		});
 
     		Events.on(GameOverEvent.class, e -> {

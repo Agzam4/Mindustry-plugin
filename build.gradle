@@ -4,7 +4,7 @@ plugins {
     id 'maven-publish'
 }
 
-version 'v160.8.a'
+version 'v160.8.b'
 
 
 java {
