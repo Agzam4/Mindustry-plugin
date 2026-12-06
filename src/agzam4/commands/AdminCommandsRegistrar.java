@@ -53,5 +53,6 @@ public class AdminCommandsRegistrar {
 		CommandsManager.serverCommand(new McpCommand());
 		CommandsManager.serverCommand(new MuteCommand());
 		CommandsManager.serverCommand(new MemoryCommand());
+		CommandsManager.serverCommand(new CleanbotsCommand());
 	}
 }

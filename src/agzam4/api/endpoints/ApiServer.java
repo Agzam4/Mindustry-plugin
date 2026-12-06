@@ -6,6 +6,8 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import agzam4.admins.Admins;
 import agzam4.commands.Permissions;
+import agzam4.managers.BotCleanup;
+import agzam4.managers.BotCleanup.BotCleanupResult;
 import agzam4.utils.MemoryProfiler;
 import agzam4gen.api.dependencies.Auth;
 import agzam4gen.api.dependencies.BodyParm;
@@ -56,6 +58,12 @@ public class ApiServer {
 	public static MemorySnapshot memory(@Auth PlayerInfo info, @BodyParm int top, @BodyParm boolean all) throws ApiResponse {
 		if(!Admins.has(info, Permissions.memory)) throw ApiResponse.forbidden;
 		return MemoryProfiler.snapshot(top, all);
+	}
+
+	@Post
+	public static BotCleanupResult botCleanup(@Auth PlayerInfo info, @BodyParm boolean dryRun, @BodyParm boolean includeSingleJoin) throws ApiResponse {
+		if(!Admins.has(info, Permissions.botCleanup)) throw ApiResponse.forbidden;
+		return BotCleanup.run(dryRun, includeSingleJoin, true);
 	}
 
 	@Type
