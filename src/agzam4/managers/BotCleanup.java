@@ -13,6 +13,7 @@ import agzam4.roles.Roles;
 import agzam4.utils.Log;
 import agzam4proc.apt.api.ApiAnnotations.Type;
 import arc.Core;
+import arc.struct.ObjectIntMap;
 import arc.struct.ObjectMap;
 import arc.struct.ObjectSet;
 import arc.struct.Seq;
@@ -23,19 +24,19 @@ import mindustry.gen.Groups;
 import mindustry.net.Administration.PlayerInfo;
 
 /**
- * Safely prunes bot and empty one-time {@link PlayerInfo} entries from memory
- * and corresponding zero-progress rows from {@code players} table, while
- * preserving admins, bans, roles, achievements, playtime, and online players.
+ * Safely prunes {@link PlayerInfo} entries from memory and corresponding
+ * rows from {@code players} table using AND-combined filters, while
+ * preserving admins, bans, roles, achievements, kicks, and online players.
  */
 public class BotCleanup {
 
 	@Type
 	public static class BotCleanupResult {
 		public boolean dryRun;
-		public boolean includeSingleJoin;
+		public boolean requireBotIp;
+		public int maxPlaytime;
+		public int maxJoins;
 		public int totalPlayerInfo;
-		public int botIpMatches;
-		public int singleJoinZeroPlaytime;
 		public int protectedSkipped;
 		public int removedPlayerInfo;
 		public int removedDbPlayers;
@@ -63,13 +64,23 @@ public class BotCleanup {
 		}
 	}
 
-	public static BotCleanupResult run(boolean dryRun, boolean includeSingleJoin, boolean postToAppThread) {
-		long started = Time.millis();
-		BotCleanupResult result = new BotCleanupResult();
-		result.dryRun = dryRun;
-		result.includeSingleJoin = includeSingleJoin;
+	private static class DbPlayerState {
+		final ObjectSet<String> protectedUuids = new ObjectSet<>();
+		final ObjectIntMap<String> playtimes = new ObjectIntMap<>();
+		final ObjectSet<String> presentInPlayersTable = new ObjectSet<>();
+	}
 
-		if(Vars.netServer == null || Vars.netServer.admins == null) return result;
+	public static BotCleanupResult run(boolean preview, boolean requireBotIp, int maxPlaytime, int maxJoins, boolean useAppThread) {
+		long started = Time.millis();
+		BotCleanupResult res = new BotCleanupResult();
+		res.dryRun = preview;
+		res.requireBotIp = requireBotIp;
+		res.maxPlaytime = maxPlaytime;
+		res.maxJoins = maxJoins;
+
+		if(!requireBotIp && maxPlaytime < 0 && maxJoins < 0) throw new IllegalArgumentException("At least one filter must be enabled");
+
+		if(Vars.netServer == null || Vars.netServer.admins == null) return res;
 
 		// Snapshot PlayerInfo & online UUIDs on main thread
 		Seq<Candidate> candidates = new Seq<>();
@@ -79,109 +90,111 @@ public class BotCleanup {
 			Groups.player.each(p -> {
 				if(p != null && p.uuid() != null) onlineUuids.add(p.uuid());
 			});
-			for(PlayerInfo info : Vars.netServer.admins.playerInfo.values()) {
+			for (PlayerInfo info : Vars.netServer.admins.playerInfo.values()) {
 				if(info == null || info.id == null) continue;
 				candidates.add(new Candidate(info));
 			}
 		};
 
-		if(postToAppThread && Core.app != null) {
+		if(useAppThread && Core.app != null) {
 			runOnAppThread(snapshotTask);
 		} else {
 			snapshotTask.run();
 		}
 
-		result.totalPlayerInfo = candidates.size;
+		res.totalPlayerInfo = candidates.size;
 
-		// Load protected UUIDs from SQLite in bulk
-		ObjectSet<String> protectedDb = loadProtectedDbUuids();
+		// Load protected UUIDs & playtime map from ORM tables
+		DbPlayerState state = loadState();
 
-		// Evaluate candidates off the main thread
+		// Evaluate candidates off the main thread using AND-combined filters
 		long now = Time.millis();
 		Seq<String> toRemove = new Seq<>();
 		{
 			ObjectMap<String, Boolean> ipBotCache = new ObjectMap<>();
+
 			for(int i = 0; i < candidates.size; i++) {
 				Candidate c = candidates.get(i);
-				if(isProtected(c, onlineUuids, protectedDb, now)) {
-					result.protectedSkipped++;
+				if(isProtected(c, onlineUuids, state.protectedUuids, now)) {
+					res.protectedSkipped++;
 					continue;
 				}
 
-				boolean isBotIp = hasBotIp(c, ipBotCache);
-				boolean isSingleZero = includeSingleJoin && c.timesJoined <= 1;
-
-				if(isBotIp) {
-					result.botIpMatches++;
-					toRemove.add(c.uuid);
+				if(requireBotIp && !hasBotIp(c, ipBotCache)) {
 					continue;
 				}
-				if(isSingleZero) {
-					result.singleJoinZeroPlaytime++;
-					toRemove.add(c.uuid);
+				if(maxPlaytime >= 0) {
+					int playtime = state.playtimes.get(c.uuid, 0);
+					if(playtime > maxPlaytime) continue;
 				}
+				if(maxJoins >= 0 && c.timesJoined > maxJoins) {
+					continue;
+				}
+
+				toRemove.add(c.uuid);
 			}
 		}
 
-		if(dryRun) {
-			result.removedPlayerInfo = toRemove.size;
-			result.removedDbPlayers = countRemovableDbPlayers(toRemove);
-			result.remainingPlayerInfo = result.totalPlayerInfo - toRemove.size;
-			result.durationMs = Time.millis() - started;
-			return result;
+		if(preview) {
+			res.removedPlayerInfo = toRemove.size;
+			int count = 0;
+			for(int i = 0; i < toRemove.size; i++) {
+				if(state.presentInPlayersTable.contains(toRemove.get(i))) count++;
+			}
+			res.removedDbPlayers = count;
+			res.remainingPlayerInfo = res.totalPlayerInfo - toRemove.size;
+			res.durationMs = Time.millis() - started;
+			return res;
 		}
 
 		// Remove from PlayerInfo on main thread with final safety re-check
-		Seq<String> actuallyRemoved = new Seq<>(toRemove.size);
+		Seq<String> removed = new Seq<>(toRemove.size);
 		if(!toRemove.isEmpty()) {
 			Runnable removeTask = () -> {
 				long checkNow = Time.millis();
 				for (int i = 0; i < toRemove.size; i++) {
 					String uuid = toRemove.get(i);
+					
 					if(Players.joinedEntity(uuid) != null) continue;
 					if(Groups.player.contains(p -> uuid.equals(p.uuid()))) continue;
+					
 					PlayerInfo info = Vars.netServer.admins.playerInfo.get(uuid);
 					if(info == null) continue;
 					if(info.admin || info.banned || info.lastKicked > checkNow) continue;
+					
 					if(Vars.netServer.admins.isIDBanned(uuid)) continue;
 					if(Roles.user(uuid) != null) continue;
 
 					Vars.netServer.admins.playerInfo.remove(uuid);
-					actuallyRemoved.add(uuid);
+					removed.add(uuid);
 				}
-				if(!actuallyRemoved.isEmpty()) {
-					Vars.netServer.admins.save();
-				}
-				result.remainingPlayerInfo = Vars.netServer.admins.playerInfo.size;
+				if(!removed.isEmpty()) Vars.netServer.admins.save();
+				res.remainingPlayerInfo = Vars.netServer.admins.playerInfo.size;
 			};
 
-			if(postToAppThread && Core.app != null) {
+			if(useAppThread && Core.app != null) {
 				runOnAppThread(removeTask);
 			} else {
 				removeTask.run();
 			}
 		} else {
-			result.remainingPlayerInfo = result.totalPlayerInfo;
+			res.remainingPlayerInfo = res.totalPlayerInfo;
 		}
 
-		result.removedPlayerInfo = actuallyRemoved.size;
-		result.removedDbPlayers = deleteEmptyDbPlayers(actuallyRemoved);
-		result.durationMs = Time.millis() - started;
+		res.removedPlayerInfo = removed.size;
+		res.removedDbPlayers = deleteDatabasePlayers(removed, maxPlaytime);
+		res.durationMs = Time.millis() - started;
 
-		Log.info("BotCleanup finished: removed @ PlayerInfo, @ DB rows (remaining: @, @ms)", result.removedPlayerInfo, result.removedDbPlayers, result.remainingPlayerInfo, result.durationMs);
-		return result;
+		Log.info("tCleanup finished: removed @ PlayerInfo, @ DB rows (remaining: @, @ms)", res.removedPlayerInfo, res.removedDbPlayers, res.remainingPlayerInfo, res.durationMs);
+		return res;
 	}
 
 	private static boolean isProtected(Candidate c, ObjectSet<String> onlineUuids, ObjectSet<String> protectedDb, long now) {
-		// Online
 		if(onlineUuids.contains(c.uuid)) return true;
 		if(Players.joinedEntity(c.uuid) != null) return true;
-		// admins active bans
 		if(c.admin || c.banned || c.lastKicked > now) return true;
 		if(Vars.netServer.admins.isIDBanned(c.uuid)) return true;
-		// permissions
 		if(Roles.user(c.uuid) != null) return true;
-		// extra
 		if(protectedDb.contains(c.uuid)) return true;
 		return false;
 	}
@@ -209,47 +222,46 @@ public class BotCleanup {
 		return bot;
 	}
 
-	private static ObjectSet<String> loadProtectedDbUuids() {
-		ObjectSet<String> set = new ObjectSet<>();
+	private static DbPlayerState loadState() {
+		DbPlayerState state = new DbPlayerState();
 
 		if(Databases.players != null) {
-			Databases.players.select("WHERE playtime > 0 OR truekicks > 0 OR freekicks > 0", ent -> {
-				if(ent.uuid != null) set.add(ent.uuid);
+			Databases.players.select("", e -> {
+				if(e.uuid == null) return;
+				
+				state.presentInPlayersTable.add(e.uuid);
+				
+				int playtime = e.playtime != null ? e.playtime : 0;
+				state.playtimes.put(e.uuid, playtime);
+				
+				int trueKicks = e.truekicks != null ? e.truekicks : 0;
+				int freeKicks = e.freekicks != null ? e.freekicks : 0;
+				if(trueKicks > 0 || freeKicks > 0) state.protectedUuids.add(e.uuid);
 			});
 		}
 
 		if(Databases.achievements != null) {
-			Databases.achievements.select("", ent -> {
-				if(ent.uuid != null) set.add(ent.uuid);
+			Databases.achievements.select("", e -> {
+				if(e.uuid != null) state.protectedUuids.add(e.uuid);
 			});
 		}
 
 		if(Bans.table != null) {
 			long now = Time.millis();
-			Bans.table.select("WHERE ban >= ? OR escalation >= ?", ent -> {
-				if(ent.key != null) set.add(ent.key);
+			Bans.table.select("WHERE ban >= ? OR escalation >= ?", e -> {
+				if(e.key != null) state.protectedUuids.add(e.key);
 			}, now, now);
 		}
 
-		return set;
+		return state;
 	}
 
-	private static int countRemovableDbPlayers(Seq<String> uuids) {
+	private static int deleteDatabasePlayers(Seq<String> uuids, int maxPlaytime) {
 		if(Databases.players == null || uuids.isEmpty()) return 0;
-		ObjectSet<String> emptyDbUuids = new ObjectSet<>();
-		Databases.players.select("WHERE playtime = 0 AND truekicks = 0 AND freekicks = 0", ent -> {
-			if(ent.uuid != null) emptyDbUuids.add(ent.uuid);
-		});
-		int count = 0;
-		for (int i = 0; i < uuids.size; i++) {
-			if(emptyDbUuids.contains(uuids.get(i))) count++;
-		}
-		return count;
-	}
-
-	private static int deleteEmptyDbPlayers(Seq<String> uuids) {
-		if(Databases.players == null || uuids.isEmpty()) return 0;
-		return Databases.players.deleteBatch("playtime = 0 AND truekicks = 0 AND freekicks = 0", uuids);
+		String guard = maxPlaytime >= 0 ? 
+				Strings.format("playtime <= @ AND truekicks = 0 AND freekicks = 0", maxPlaytime) 
+				: "truekicks = 0 AND freekicks = 0";
+		return Databases.players.deleteBatch(guard, uuids);
 	}
 
 	private static void runOnAppThread(Runnable task) {
@@ -279,11 +291,12 @@ public class BotCleanup {
 
 	public static String formatReport(BotCleanupResult r) {
 		return Strings.format(
-				"[@] total=@, botIp=@, singleZero=@, protected=@, removedInfo=@, removedDb=@, remaining=@ (@ms)",
+				"[@] filters(botIp=@, playtime<=@, joins<=@) | total=@, protected=@, removedInfo=@, removedDb=@, remaining=@ (@ms)",
 				r.dryRun ? "DRY-RUN" : "CLEANED",
+				r.requireBotIp,
+				r.maxPlaytime >= 0 ? String.valueOf(r.maxPlaytime) : "off",
+				r.maxJoins >= 0 ? String.valueOf(r.maxJoins) : "off",
 				r.totalPlayerInfo,
-				r.botIpMatches,
-				r.singleJoinZeroPlaytime,
 				r.protectedSkipped,
 				r.removedPlayerInfo,
 				r.removedDbPlayers,

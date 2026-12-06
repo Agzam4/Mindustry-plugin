@@ -61,9 +61,17 @@ public class ApiServer {
 	}
 
 	@Post
-	public static BotCleanupResult botCleanup(@Auth PlayerInfo info, @BodyParm boolean dryRun, @BodyParm boolean includeSingleJoin) throws ApiResponse {
+	public static BotCleanupResult botCleanup(
+			@Auth PlayerInfo info,
+			@BodyParm boolean dryRun,
+			@BodyParm boolean requireBotIp,
+			@BodyParm int maxPlaytime,
+			@BodyParm int maxJoins) throws ApiResponse {
 		if(!Admins.has(info, Permissions.botCleanup)) throw ApiResponse.forbidden;
-		return BotCleanup.run(dryRun, includeSingleJoin, true);
+		if(!requireBotIp && maxPlaytime < 0 && maxJoins < 0) {
+			throw new ApiResponse("Выберите хотя бы один фильтр");
+		}
+		return BotCleanup.run(dryRun, requireBotIp, maxPlaytime, maxJoins, true);
 	}
 
 	@Type
