@@ -160,6 +160,17 @@ public class Table<T> {
 		database.update(sql, key(entity));
 	}
 
+	public int deleteBatch(Seq<String> keys) {
+		return deleteBatch(null, keys);
+	}
+
+	public int deleteBatch(@Nullable String extraWhere, Seq<String> keys) {
+		String sql = extraWhere == null || extraWhere.isEmpty()
+				? Strings.format("DELETE FROM @ WHERE @ = ?", name, keyName)
+				: Strings.format("DELETE FROM @ WHERE @ = ? AND (@)", name, keyName, extraWhere);
+		return database.updateBatch(sql, keys);
+	}
+
 	private @Nullable T readNext(ResultSet r) {
 		try {
 			if(!r.next()) return null;

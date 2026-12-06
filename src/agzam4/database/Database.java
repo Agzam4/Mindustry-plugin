@@ -90,6 +90,46 @@ public class Database implements AutoCloseable {
 			Log.err(e);
 		}		
 	}
+
+	/**
+	 * Executes a single-parameter SQL update in a transaction batch.
+	 * @return total affected rows
+	 */
+	public synchronized int updateBatch(String sql, Seq<String> args) {
+		if(connection == null || args == null || args.isEmpty()) return 0;
+		int total = 0;
+		try {
+			connection.setAutoCommit(false);
+			try(PreparedStatement s = connection.prepareStatement(sql)) {
+				for(int i = 0; i < args.size; i++) {
+					s.setString(1, args.get(i));
+					s.addBatch();
+					if((i + 1) % 500 == 0 || i == args.size - 1) {
+						int[] counts = s.executeBatch();
+						for(int c : counts) {
+							if(c > 0) total += c;
+						}
+					}
+				}
+			}
+			connection.commit();
+			return total;
+		} catch (SQLException e) {
+			try {
+				if(!connection.isClosed()) connection.rollback();
+			} catch (SQLException e1) {
+				Log.err(e1);
+			}
+			Log.err(e);
+			return 0;
+		} finally {
+			try {
+				if(!connection.isClosed()) connection.setAutoCommit(true);
+			} catch (SQLException e) {
+				Log.err(e);
+			}
+		}
+	}
 	
 	/**
 	 * Executes the several SQL statement, and rollback on error
