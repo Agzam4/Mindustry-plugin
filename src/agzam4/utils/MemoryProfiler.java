@@ -9,6 +9,9 @@ import java.lang.management.MemoryUsage;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -20,6 +23,7 @@ import agzam4.api.endpoints.ApiServer.ClassHistogramEntry;
 import agzam4.api.endpoints.ApiServer.GcInfo;
 import agzam4.api.endpoints.ApiServer.MemorySnapshot;
 import agzam4.api.endpoints.ApiServer.MemoryUsageInfo;
+import arc.Core;
 
 public final class MemoryProfiler {
 
@@ -36,9 +40,14 @@ public final class MemoryProfiler {
 	}
 
 	public static MemorySnapshot snapshot(int topLimit, boolean allObjects) {
+		return snapshot(topLimit, allObjects, false);
+	}
+
+	public static MemorySnapshot snapshot(int topLimit, boolean allObjects, boolean deep) {
 		int limit = topLimit <= 0 ? defaultTopLimit : Math.min(topLimit, maxTopLimit);
 		MemorySnapshot snap = new MemorySnapshot();
 		snap.allObjects = allObjects;
+		snap.deep = deep;
 
 		MemoryMXBean memoryBean = ManagementFactory.getMemoryMXBean();
 		snap.heap = toUsageInfo("Heap", "HEAP", memoryBean.getHeapMemoryUsage());
@@ -75,7 +84,42 @@ public final class MemoryProfiler {
 		}
 
 		populateClassHistogram(snap, limit, allObjects);
+		if(deep) {
+			runDeepAnalysis(snap);
+		}
 		return snap;
+	}
+
+	private static void runDeepAnalysis(MemorySnapshot snap) {
+		if(Core.app == null) {
+			MemoryDeepAnalyzer.analyze(snap);
+			return;
+		}
+		CountDownLatch latch = new CountDownLatch(1);
+		AtomicReference<Throwable> errorRef = new AtomicReference<>();
+		Core.app.post(() -> {
+			try {
+				MemoryDeepAnalyzer.analyze(snap);
+			} catch(Throwable t) {
+				errorRef.set(t);
+			} finally {
+				latch.countDown();
+			}
+		});
+		try {
+			if(!latch.await(15, TimeUnit.SECONDS)) {
+				snap.deepError = "Таймаут расширенного анализа (15 с)";
+				return;
+			}
+		} catch(InterruptedException e) {
+			Thread.currentThread().interrupt();
+			snap.deepError = "Прервано: " + e.getMessage();
+			return;
+		}
+		if(errorRef.get() != null) {
+			Throwable t = errorRef.get();
+			snap.deepError = t.getClass().getSimpleName() + ": " + t.getMessage();
+		}
 	}
 
 	public static String report(int topLimit, boolean allObjects) {

@@ -55,9 +55,9 @@ public class ApiServer {
 	}
 
 	@Post
-	public static MemorySnapshot memory(@Auth PlayerInfo info, @BodyParm int top, @BodyParm boolean all) throws ApiResponse {
+	public static MemorySnapshot memory(@Auth PlayerInfo info, @BodyParm int top, @BodyParm boolean all, @BodyParm boolean deep) throws ApiResponse {
 		if(!Admins.has(info, Permissions.memory)) throw ApiResponse.forbidden;
-		return MemoryProfiler.snapshot(top, all);
+		return MemoryProfiler.snapshot(top, all, deep);
 	}
 
 	@Post
@@ -99,12 +99,23 @@ public class ApiServer {
 	}
 
 	@Type
+	public static class CategoryMemoryEntry {
+		public String id;
+		public String parentId;
+		public String name;
+		public String description;
+		public long instances;
+		public long bytes;
+	}
+
+	@Type
 	public static class ClassHistogramEntry {
 		public int rank;
 		public long instances;
 		public long bytes;
 		public String className;
 		public String module;
+		public CategoryMemoryEntry[] breakdown;
 	}
 
 	@Type
@@ -119,6 +130,12 @@ public class ApiServer {
 		public long totalBytes;
 		public String histogramError;
 		public boolean allObjects;
+		public boolean deep;
+		public CategoryMemoryEntry[] categories;
+		public long deepDurationMs;
+		public long deepVisitedObjects;
+		public boolean deepTruncated;
+		public String deepError;
 	}
 	
 }

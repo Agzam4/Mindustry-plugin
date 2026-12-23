@@ -45,6 +45,12 @@ import mindustry.game.EventType.*;
 import mindustry.gen.*;
 import mindustry.net.Administration.*;
 import mindustry.world.*;
+import mindustry.world.blocks.defense.turrets.Turret;
+import mindustry.world.blocks.power.PowerGenerator;
+import mindustry.world.blocks.production.GenericCrafter;
+import mindustry.world.blocks.storage.CoreBlock;
+import mindustry.world.consumers.ConsumeItemExplode;
+
 import static agzam4.Emoji.*;
 
 public class CommandsManager {
@@ -235,6 +241,42 @@ public class CommandsManager {
 					}
 				}
 			}
+			
+			if(action.type == ActionType.depositItem) {
+			    if(action.tile == null || action.item == null) return true;
+
+			    if(action.item == Items.blastCompound) {
+			        Block block = action.tile.block();
+
+
+			        
+			        if(block instanceof CoreBlock) return true;
+			        if(block instanceof Turret) return true;
+			        if(block instanceof GenericCrafter) return true;
+			        if(block instanceof PowerGenerator) {
+			        	for (int i = 0; i < block.consumers.length; i++) {
+							if(block.consumers[i].getClass() == ConsumeItemExplode.class) return false;
+						}
+			        	return true;
+			        }
+
+//			        if(block == Blocks.combustionGenerator) {
+//			        	action.player.sendMessage("[scarlet]" + emojiAlert + " Запрещено класть взрывчатую смесь в этот генератор!");
+//			              }
+//			                return false;
+//			            }
+//			        
+//			        if(block.consumesItem(Items.blastCompound)) {
+//			            return true;
+//			        }
+//
+//			        if(action.player != null) {
+//			            action.player.sendMessage("[scarlet]" + emojiAlert + " Запрещено класть взрывчатую смесь в этот блок!");
+//			        }
+			        return false;
+			    }
+			}
+
 			return true;
 		});
 		Vars.netServer.admins.addChatFilter((player, text) -> {
